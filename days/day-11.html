@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 11: Burp in depth · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="11">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 1 · How Web Apps Work &amp; Recon <span>/</span> Day 11</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 1 · Day 11 · 90–120 min</p>
+  <h1>Burp in depth</h1>
+  <p class="lede">Go from "Burp is a proxy" to Burp as a workbench: site map and scope, Repeater for careful experiments, Intruder for controlled automation (throttled in Community), Comparer, Decoder and Logger, and a method for working a target section by section.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="11">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 11</code><button class="copy" type="button" data-copy=".\course.ps1 start 11">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Use the site map and scope to organise an app</li><li>Run Intruder attacks with the right attack type and payloads</li><li>Spot subtle response differences with Comparer</li><li>Decode and encode data with Decoder</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="11"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>A method, not a tool tour</h3>
+<p>Professionals work a target in passes: <strong>map</strong> (browse everything with Burp recording), <strong>scope</strong> (trim to what's authorized), <strong>triage</strong> (pick interesting requests from the site map), <strong>experiment</strong> (Repeater, one change at a time), <strong>automate</strong> (Intruder, only once you know what you're looking for), <strong>record</strong> (notes and Burp comments or highlights). Burp has a tool for each step.</p>
+
+<h3>Site map and scope</h3>
+<ul>
+<li>Target → Site map shows everything seen. Right-click a host → <em>Add to scope</em>. Use the filter bar: <em>Show only in-scope items</em>, hide images and CSS.</li>
+<li>Grey items were referenced (links, scripts) but not requested. Free leads.</li>
+<li>Highlight and comment interesting requests in Proxy history (right-click → Highlight). Your future self will thank you.</li>
+</ul>
+
+<h3>Repeater: the lab bench</h3>
+<p>Send a request with Ctrl+R; tabs keep your experiments. Rename tabs (double-click) with what you're testing. Change one thing per send, watch status, length and response time. Use <code>Ctrl+Space</code> to send, and the arrows to move through your send history.</p>
+
+<h3>Intruder: controlled automation</h3>
+<p>Mark positions, choose an attack type, load payloads, run. In Community, Intruder is time-throttled, which is fine for learning and an incentive to keep payload lists small and smart (or to use ffuf for big lists).</p>
+<table>
+<tr><th>Type</th><th>Sets</th><th>Example use</th><th>Requests</th></tr>
+<tr><td>Sniper</td><td>1</td><td>Iterate an ID 1–50 in one position</td><td>payloads × positions</td></tr>
+<tr><td>Battering ram</td><td>1</td><td>Same value in header and body</td><td>payloads</td></tr>
+<tr><td>Pitchfork</td><td>n</td><td>Known username/password pairs</td><td>shortest list</td></tr>
+<tr><td>Cluster bomb</td><td>n</td><td>All usernames × all passwords</td><td>product of lists</td></tr>
+</table>
+<p>Results: sort by <strong>status</strong>, <strong>length</strong> and response time; add <em>Grep - Match</em> for strings like "Invalid" or "Welcome". The odd one out is the finding.</p>
+
+<h3>Comparer and Decoder</h3>
+<p><strong>Comparer</strong>: send two responses (right-click → Send to Comparer), compare by words. Classic use: login with a valid vs invalid username. If anything differs (a word, a byte, a header), that's username enumeration.</p>
+<p><strong>Decoder</strong>: paste anything odd-looking. Base64, URL encoding, HTML entities, hex. "Smart decode" guesses. Use it on cookies, tokens and parameters that look encoded. Day 13 goes deep on encodings.</p>
+
+<h3>Small things that save hours</h3>
+<ul>
+<li><em>Proxy → Options/Settings → Match and replace</em>: e.g. automatically add a header to every request.</li>
+<li><em>Logger</em>: sees requests from every tool, including Intruder and Repeater.</li>
+<li>Save your project state (Community: you can export items, or keep notes) and your Repeater tabs' insights in your recon file.</li>
+</ul>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://portswigger.net/burp/documentation/desktop/tools/intruder/configure-attack/attack-types" target="_blank" rel="noopener">Burp docs: Intruder attack types</a> <span class="muted">· with diagrams</span></li>
+<li><a href="https://portswigger.net/burp/documentation/desktop/tools/repeater" target="_blank" rel="noopener">Burp docs: Repeater</a> <span class="muted">· including request groups</span></li>
+<li><a href="https://portswigger.net/burp/documentation/desktop/tools/comparer" target="_blank" rel="noopener">Burp docs: Comparer</a></li>
+<li><a href="https://portswigger.net/burp/documentation/desktop/getting-started" target="_blank" rel="noopener">PortSwigger: Burp Suite Essentials (video course)</a> <span class="muted">· free official walkthroughs</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d11-l1"> <span>Map and scope Juice Shop cleanly</span></label>
+  <p class="target"><span class="pill">Target</span> Juice Shop</p>
+  <div class="lab-body"><p>Start a fresh Burp session. Set scope to <code>http://127.0.0.1:3000</code>, filter the site map to in-scope only and hide static files. Browse everything again (use your Day 8 feature list as a route). Highlight and comment the 10 requests you find most interesting, and say why in your notes.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Use colours meaningfully, e.g. red = possible access control, yellow = input reflected, green = leak.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Interesting usually means: takes an ID, takes user input that comes back in the response, changes state, or is admin-flavoured.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: triage. You can't test everything at once. Ranking requests is half the job.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d11-l2"> <span>Intruder sniper: enumerate products</span></label>
+  <p class="target"><span class="pill">Target</span> Juice Shop API</p>
+  <div class="lab-body"><p>Send a single-product request (e.g. <code>GET /api/Products/1</code>) to Intruder. Mark the ID, use a Numbers payload 1–50, run Sniper. Sort by status and length. Which IDs exist? Are there any products the shop UI doesn't show?</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Payloads tab → Payload type: Numbers, from 1 to 50 step 1.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Compare the product names you get with what the storefront lists. Is anything missing from the UI?</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: sequential ID enumeration. On a real app this is how IDOR is found at scale (Day 16), and it's why unpredictable IDs (UUIDs) help, though they're not a fix by themselves.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d11-l3"> <span>Comparer: does login leak which emails exist?</span></label>
+  <p class="target"><span class="pill">Target</span> Juice Shop login</p>
+  <div class="lab-body"><p>Send two login attempts to Comparer: one with an email you registered (wrong password) and one with an email that doesn't exist. Compare responses by words and by bytes. Then do the same with the "Forgot password" flow. Which flow (if either) leaks?</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Compare status code, length, body text and headers. Timing can also differ, though Comparer won't show that.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>The password reset flow asks a security question. What happens for an unknown email?</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: differential analysis. Any consistent difference between valid and invalid input is an oracle.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d11-l4"> <span>Decoder drill</span></label>
+  <p class="target"><span class="pill">Target</span> values from Juice Shop and DVWA</p>
+  <div class="lab-body"><p>Decode each with Burp Decoder and write what it is: your Juice Shop JWT (each part), DVWA's cookies, and a URL from Juice Shop search with special characters in the query. Then encode <code>&lt;b&gt;hi&lt;/b&gt; &amp; 'x'</code> as URL, HTML and Base64.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>"Decode as..." → Base64 for JWT parts (Burp handles missing padding).</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Type special characters into the Juice Shop search box and look at how they appear in the request.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: encodings are layers. Peel them one at a time and note the order, which matters for filter bypasses later (Day 13 and 23).</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> You have 100 usernames and 100 passwords. How many requests do pitchfork and cluster bomb send?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Pitchfork: 100 (paired). Cluster bomb: 10,000 (every combination).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What do grey entries in Burp's site map mean?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Burp saw them referenced (links, scripts) but they haven't been requested yet. They're unexplored leads.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> Intruder over IDs 1–500: every response is 200 and the same length, except ID 137, which is 200 but 3x longer. What next?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Open 137 in Repeater and read it. It may be a different object type, an admin record, or someone else's data. Check whether you should be able to see it (authorization).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> Valid and invalid usernames give identical bodies and status. Is the login safe from enumeration?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Not necessarily. Check headers, cookies, redirects, and response time: valid users may trigger a slow password hash, so they take measurably longer.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> When should you reach for Repeater rather than Intruder?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Repeater for understanding: crafting and varying one request by hand. Intruder only once you know what to vary and what a "hit" looks like.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>Which Burp tool clicked today, and what did the Comparer test show about Juice Shop's login and reset flows?</p>
+  <pre class="log-tpl"><code>### Day 11 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-10.html">← Day 10: Automated content discovery (ffuf, Gobuster)</a>
+  <a class="next" href="day-12.html">Day 12: Passive recon, scope, dangling DNS →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

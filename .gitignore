@@ -1,0 +1,13 @@
+# Real-program findings, screenshots, report drafts: never public
+private/
+
+# Notifier runtime log
+scripts/*.log
+
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.claude/settings.local.json
+node_modules/

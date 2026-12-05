@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 7: Web apps from an attacker's view · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="7">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 1 · How Web Apps Work &amp; Recon <span>/</span> Day 7</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 1 · Day 7 · 60–90 min</p>
+  <h1>Web apps from an attacker's view</h1>
+  <p class="lede">Re-read the backend knowledge you already have with an attacker's eyes: what runs where, how state is kept, what the same-origin policy actually protects, and where the trust boundaries sit.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="7">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 7</code><button class="copy" type="button" data-copy=".\course.ps1 start 7">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Classify any check as client-side or server-side and say which one counts</li><li>Compare server-side sessions and bearer tokens, including their failure modes</li><li>Explain the same-origin policy and what CORS relaxes</li><li>Draw trust boundaries on an app diagram</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="7"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>The only rule that matters</h3>
+<p><strong>Anything that runs in the browser is a suggestion.</strong> Disabled buttons, hidden fields, client-side validation, routes hidden from the menu, prices calculated in JavaScript: the user owns all of it and can change it with DevTools or Burp. A security property only exists if the <em>server</em> enforces it on every request.</p>
+<p>As a developer you put validation in the frontend for UX and (hopefully) repeat it on the backend for security. As a tester you hunt for the places where step two was forgotten.</p>
+
+<h3>How a modern app is shaped</h3>
+<pre><code>Browser                         |  Server side
+  Angular/React SPA (main.js)   |   Reverse proxy / CDN
+   - client routes #/admin      |     -> API (Node, .NET, Python...)
+   - stores token               |          - auth middleware
+   - calls  /api/... /rest/...  |          - business logic
+                                |          -> DB, cache, file storage,
+                                |             third-party APIs, queues</code></pre>
+<p>Juice Shop is exactly this: an Angular SPA calling a Node/Express REST API backed by SQLite and a MongoDB-like store. The <code>#/administration</code> page exists in the JS for everyone; whether its API calls work for <em>you</em> is up to the server.</p>
+
+<h3>Sessions vs tokens</h3>
+<table>
+<tr><th></th><th>Server-side session</th><th>Bearer token (JWT)</th></tr>
+<tr><td>Browser holds</td><td>Random ID in a cookie</td><td>Signed token (cookie, localStorage, or memory)</td></tr>
+<tr><td>Server holds</td><td>The session data</td><td>Nothing (stateless) or a denylist</td></tr>
+<tr><td>Logout / revoke</td><td>Delete the session: instant</td><td>Hard: token valid until expiry unless denylisted</td></tr>
+<tr><td>Sent automatically?</td><td>Yes (cookie), so CSRF matters</td><td>Only if in a cookie; a header must be added by JS</td></tr>
+<tr><td>Typical bugs</td><td>Predictable IDs, fixation, no rotation on login</td><td>Weak/none algorithm, unverified signature, sensitive data in payload, stored where XSS can read it</td></tr>
+</table>
+<p>A JWT payload is only base64url-encoded: paste one into a decoder and read it. Never assume anything inside is secret.</p>
+
+<h3>Same-origin policy and CORS</h3>
+<p>An <strong>origin</strong> is scheme + host + port. The SOP says a script from origin A can <em>send</em> a request to origin B (forms and images always could) but can't <em>read</em> B's response. That one asymmetry explains two bug classes:</p>
+<ul>
+<li><strong>CSRF</strong>: sending is allowed, and cookies ride along, so a malicious site can make your browser perform actions on another site (Day 24; SameSite cookies are the fix).</li>
+<li><strong>CORS misconfig</strong>: a server that answers <code>Access-Control-Allow-Origin: &lt;whatever Origin you sent&gt;</code> plus <code>Allow-Credentials: true</code> lets any website read your authenticated data (Day 28).</li>
+</ul>
+
+<h3>Trust boundaries</h3>
+<p>Draw the app, then draw a line wherever data crosses from less trusted to more trusted: browser→API, API→database (SQL injection lives here), API→OS shell (command injection), API→another internal service (SSRF), user upload→file system. Every bug class in Phase 2 is "untrusted data crossed a boundary without being handled". That's the mental model you'll test with.</p>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://portswigger.net/web-security/cors/same-origin-policy" target="_blank" rel="noopener">PortSwigger: Same-origin policy</a> <span class="muted">· short and precise</span></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy" target="_blank" rel="noopener">MDN: Same-origin policy</a> <span class="muted">· what counts as same origin</span></li>
+<li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP Session Management Cheat Sheet</a> <span class="muted">· the defender's checklist</span></li>
+<li><a href="https://jwt.io/introduction" target="_blank" rel="noopener">jwt.io introduction</a> <span class="muted">· JWT structure</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d7-l1"> <span>Map Juice Shop's architecture from the outside</span></label>
+  <p class="target"><span class="pill">Target</span> Juice Shop (127.0.0.1:3000) through Burp</p>
+  <div class="lab-body"><p>Browse every visible page with Burp's HTTP history recording. Then write a one-paragraph architecture note: what's the frontend framework, what URL prefixes does the API use, what format does it speak, where's the auth token stored and how is it sent?</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Filter HTTP history to hide images and CSS. What's left is the API.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Look for two API prefixes (they behave differently), and check the <code>Authorization</code> header after login.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: architecture first, bugs later. Knowing it's an SPA + JSON API tells you to look for hidden client routes and unprotected API endpoints.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d7-l2"> <span>Client-side vs server-side checks in DVWA</span></label>
+  <p class="target"><span class="pill">Target</span> DVWA (127.0.0.1:4280)</p>
+  <div class="lab-body"><p>Log in, then look at your cookies. DVWA has a "security level" setting. Find where that level is stored and change it <em>without</em> using the DVWA Security page. What does that tell you about the app's trust boundary? (DVWA does this on purpose; the lesson is spotting it.)</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>DevTools → Application/Storage → Cookies, or Burp's HTTP history.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>One cookie has a very readable value.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: a security decision taken from a client-controlled cookie is client-side, whatever the server does with it. Real apps make the same mistake with <code>isAdmin=false</code> or <code>role</code> cookies.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d7-l3"> <span>Decode a JWT by hand</span></label>
+  <p class="target"><span class="pill">Target</span> your Juice Shop token</p>
+  <div class="lab-body"><p>Copy your Juice Shop token. In Kali, decode the payload without any website:</p>
+<pre><code>TOKEN='paste-here'
+echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null; echo</code></pre>
+<p>What's inside? Anything that shouldn't be? What algorithm does the header claim?</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Decode the first part (header) the same way: <code>cut -d. -f1</code>.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Base64url drops padding (<code>=</code>), so <code>base64 -d</code> may complain at the end. The content is still readable.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: the payload is public. Look for emails, roles, password hashes, internal IDs. Juice Shop puts something in there that should never be in a token.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d7-l4"> <span>Trust boundaries on your own project</span></label>
+  <p class="target"><span class="pill">Target</span> one backend you've built (diagram only, no testing)</p>
+  <div class="lab-body"><p>Draw your own app (paper, Excalidraw, or ASCII in <code>notes/</code>). Mark each trust boundary and, for each one, write which bug class lives there and whether you remember validating at that crossing. This becomes input for the capstone.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Start from the browser and follow one request all the way to the database and back.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Don't forget the less obvious ones: file uploads, webhooks from third parties, admin tools, background jobs.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: browser→API = auth/access control/injection; API→DB = SQLi; API→shell = command injection; API→URL fetch = SSRF; upload→disk = file upload/path traversal.</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> A "Delete" button is hidden for non-admins in the UI. Is the delete function protected?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Unknown, and probably not: hiding is client-side. It's protected only if the server checks the role on the delete request itself. Test by sending the request as a normal user.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Why is logout harder with stateless JWTs than with server sessions?</p>
+  <details><summary>Show answer</summary><div class="a"><p>The server keeps no state, so a stolen or "logged-out" token stays valid until it expires, unless the server keeps a denylist (which re-introduces state).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Are <code>https://a.example.com</code> and <code>https://example.com</code> the same origin? And <code>http://example.com</code> vs <code>https://example.com</code>?</p>
+  <details><summary>Show answer</summary><div class="a"><p>No and no. Host differs in the first, scheme (and port) in the second.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> An API returns <code>Access-Control-Allow-Origin</code> equal to whatever <code>Origin</code> you send, plus <code>Access-Control-Allow-Credentials: true</code>. Why care?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Any website can make a logged-in victim's browser call this API with cookies and <em>read</em> the response, stealing their data. Reflected origin + credentials is the classic CORS misconfig.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> You decode a JWT and see <code>"role":"customer"</code>. What two things do you test?</p>
+  <details><summary>Show answer</summary><div class="a"><p>(1) Change the role and re-sign it with "none" or no signature, and see if the server still accepts it (signature not verified). (2) Whether the server actually uses the role claim for authorization. Day 19 covers JWT attacks properly.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>Which trust boundary in your own project worries you most, and why?</p>
+  <pre class="log-tpl"><code>### Day 7 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-06.html">← Day 6: HTTP in depth + Burp setup</a>
+  <a class="next" href="day-08.html">Day 8: Manual recon →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

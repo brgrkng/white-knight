@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab setup · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="" data-kind="setup">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="index.html">Dashboard</a>
+      <a href="setup.html">Lab setup</a>
+      <a href="glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<header class="page-head"><p class="eyebrow">Reference</p><h1>Lab setup guide</h1><p class="lede">Everything needed to rebuild the White Knight lab and course tooling from scratch, without help: host checks, VirtualBox, Kali, Metasploitable, Docker targets, isolation tests, Burp, the course scripts and the reminder notifier, and how to remove it all.</p></header>
+<nav class="toc-box" aria-label="Contents"><h2 class="h-small">Contents</h2><ol><li><a href="#overview">1. Architecture and budget</a></li><li><a href="#host-check">2. Host checks</a></li><li><a href="#downloads">3. Downloads and checksums</a></li><li><a href="#virtualbox">4. VirtualBox and the host-only network</a></li><li><a href="#kali">5. Kali VM</a></li><li><a href="#metasploitable">6. Metasploitable 2 VM</a></li><li><a href="#docker-targets">7. Docker targets inside Kali</a></li><li><a href="#isolation">8. Isolation tests (run after every change)</a></li><li><a href="#burp">9. Burp Suite and the testing browser</a></li><li><a href="#snapshots">10. Snapshot policy</a></li><li><a href="#course-tools">11. Course repo and commands</a></li><li><a href="#notifier">12. Reminder notifier (install, test, uninstall)</a></li><li><a href="#troubleshooting">13. Troubleshooting</a></li><li><a href="#teardown">14. Full teardown</a></li></ol></nav>
+<section class="block prose" id="overview"><h2><span class="num">1</span> Architecture and budget</h2>
+<pre><code>Windows 11 host (16 GB)  -- keeps ~5-6 GB
+ |-- VirtualBox 7 (running on top of Hyper-V/VBS)
+ |    |-- Kali VM  (attacker)  4 GB RAM, 2 CPU
+ |    |     eth0: NAT              -> internet (updates)
+ |    |     eth1: host-only        -> 192.168.56.0/24
+ |    |     Docker: juice-shop 127.0.0.1:3000, dvwa 127.0.0.1:4280, (lab-dns 127.0.0.1:5353)
+ |    |-- Metasploitable 2 (target) 1 GB RAM
+ |          eth0: host-only ONLY   -> 192.168.56.0/24, no internet
+ |-- host-only adapter 192.168.56.1</code></pre>
+<ul>
+<li>Run at most two VMs at once. Kali plus one target is the normal state.</li>
+<li>VM files live on <strong>F:\VMs</strong> (C: is short on space). Budget about 80 GB.</li>
+<li>Rules: targets are host-only only; Docker publishes on <code>127.0.0.1</code> only; never bridged.</li>
+</ul></section>
+<section class="block prose" id="host-check"><h2><span class="num">2</span> Host checks</h2>
+<p>Read-only checks in PowerShell:</p>
+<pre><code>(Get-CimInstance Win32_Processor).VirtualizationFirmwareEnabled
+(Get-CimInstance Win32_ComputerSystem).HypervisorPresent
+wsl --status
+Get-Command VBoxManage -ErrorAction SilentlyContinue
+Get-PSDrive -PSProvider FileSystem</code></pre>
+<p>If <code>HypervisorPresent</code> is True, Hyper-V is active (VBS/Memory Integrity, WSL2 or Docker Desktop) and the firmware flag will read False even though VT-x is on. Task Manager → Performance → CPU confirms it. VirtualBox 7 works on top of Hyper-V, but slower (turtle icon). Don't disable security features unless VMs are unusable, and decide that deliberately.</p></section>
+<section class="block prose" id="downloads"><h2><span class="num">3</span> Downloads and checksums</h2>
+<table>
+<tr><th>What</th><th>Where</th><th>Size</th></tr>
+<tr><td>Kali Linux, prebuilt <strong>VirtualBox</strong> image (<code>kali-linux-YYYY.N-virtualbox-amd64.7z</code>)</td><td><a href="https://www.kali.org/get-kali/#kali-virtual-machines" target="_blank" rel="noopener">kali.org/get-kali → Virtual Machines</a></td><td>~3–4 GB</td></tr>
+<tr><td>Metasploitable 2 (<code>metasploitable-linux-2.0.0.zip</code>)</td><td><a href="https://sourceforge.net/projects/metasploitable/files/Metasploitable2/" target="_blank" rel="noopener">SourceForge: Metasploitable2</a> (linked from Rapid7's docs)</td><td>~0.9 GB</td></tr>
+</table>
+<p>Save to <code>F:\VMs\downloads\</code>, then verify against the SHA256 shown on the download page:</p>
+<pre><code>New-Item -ItemType Directory -Force F:\VMs\downloads | Out-Null
+Get-FileHash F:\VMs\downloads\kali-linux-*-virtualbox-amd64.7z -Algorithm SHA256</code></pre>
+<p>Extract the <code>.7z</code> with 7-Zip (<code>winget install 7zip.7zip</code>) or Windows 11's built-in extractor.</p></section>
+<section class="block prose" id="virtualbox"><h2><span class="num">4</span> VirtualBox and the host-only network</h2>
+<ol>
+<li>Install: <code>winget install Oracle.VirtualBox</code> (approve UAC). The Extension Pack isn't needed.</li>
+<li>File → Preferences → General → Default Machine Folder: <code>F:\VMs</code>.</li>
+<li>File → Tools → Network Manager → Host-only Networks: ensure one exists with <code>192.168.56.1/24</code> and DHCP server enabled (create one if not).</li>
+</ol>
+<p>CLI equivalent (from <code>C:\Program Files\Oracle\VirtualBox</code>):</p>
+<pre><code>.\VBoxManage list hostonlyifs
+.\VBoxManage list dhcpservers</code></pre></section>
+<section class="block prose" id="kali"><h2><span class="num">5</span> Kali VM</h2>
+<ol>
+<li>Machine → Add → select the extracted <code>.vbox</code>.</li>
+<li>Settings → System: 4096 MB RAM, 2 CPUs.</li>
+<li>Settings → Network: <strong>Adapter 1 = NAT</strong>; <strong>Adapter 2 = Host-only Adapter</strong> (the 192.168.56.0/24 network). Adapters 3–4 off.</li>
+<li>Boot, log in <code>kali</code>/<code>kali</code>, run <code>passwd</code> immediately.</li>
+<li>Check networking, then update:</li>
+</ol>
+<pre><code>ip -br a; ip route
+ping -c 2 192.168.56.1; ping -c 2 kali.org
+sudo apt update &amp;&amp; sudo apt full-upgrade -y
+sudo apt install -y docker.io seclists ffuf gobuster ipcalc</code></pre>
+<p>Shut down and snapshot as <code>clean-install</code>.</p></section>
+<section class="block prose" id="metasploitable"><h2><span class="num">6</span> Metasploitable 2 VM</h2>
+<ol>
+<li>Unzip to <code>F:\VMs\Metasploitable2</code>.</li>
+<li>New VM → name <code>Metasploitable2</code>, type Linux, version Ubuntu (32-bit), 1024 MB, <em>Use an existing virtual hard disk</em> → <code>Metasploitable.vmdk</code>.</li>
+<li>Network: <strong>Adapter 1 = Host-only Adapter</strong>. Nothing else.</li>
+<li>Boot, log in <code>msfadmin</code>/<code>msfadmin</code>, <code>ifconfig</code> for the IP. Snapshot as <code>clean</code>.</li>
+</ol>
+<div class="callout warn"><p>Never give Metasploitable a NAT or bridged adapter, not even "just to update". It has no updates; it's meant to be broken.</p></div></section>
+<section class="block prose" id="docker-targets"><h2><span class="num">7</span> Docker targets inside Kali</h2>
+<pre><code>sudo systemctl enable docker --now
+sudo usermod -aG docker $USER      # log out/in afterwards
+
+docker run -d --name juice-shop --restart unless-stopped -p 127.0.0.1:3000:3000 bkimminich/juice-shop
+docker run -d --name dvwa       --restart unless-stopped -p 127.0.0.1:4280:80   vulnerables/web-dvwa
+docker ps
+ss -tlnp | grep -E ':3000|:4280'    # must show 127.0.0.1, never 0.0.0.0 or *</code></pre>
+<ul>
+<li>Juice Shop: <code>http://127.0.0.1:3000</code>. Register any account.</li>
+<li>DVWA: <code>http://127.0.0.1:4280</code>, <code>admin</code>/<code>password</code>, then <em>Create / Reset Database</em>, then log in again.</li>
+<li>Reset a target: <code>docker rm -f NAME</code> and re-run its command.</li>
+<li>Later phases add crAPI/VAmPI the same way: <strong>always</strong> <code>-p 127.0.0.1:PORT:PORT</code>. For docker-compose files, edit every <code>ports:</code> entry to start with <code>127.0.0.1:</code>.</li>
+</ul>
+<div class="callout warn"><p>Docker's iptables rules bypass ufw. A plain <code>-p PORT:PORT</code> is reachable from every network Kali touches even with ufw denying it. The bind address is the only control that counts.</p></div></section>
+<section class="block prose" id="isolation"><h2><span class="num">8</span> Isolation tests (run after every change)</h2>
+<table>
+<tr><th>Test</th><th>Command</th><th>Expected</th></tr>
+<tr><td>Kali → Metasploitable</td><td><code>ping -c 2 192.168.56.M</code></td><td>replies</td></tr>
+<tr><td>Metasploitable → internet</td><td><code>ping -c 2 8.8.8.8</code> (on Metasploitable)</td><td>fails ("Network is unreachable")</td></tr>
+<tr><td>Docker bindings</td><td><code>ss -tlnp</code> in Kali</td><td>targets on 127.0.0.1 only</td></tr>
+<tr><td>Host → Kali web targets</td><td><code>Test-NetConnection 192.168.56.K -Port 3000</code> (Windows)</td><td>fails</td></tr>
+<tr><td>Kali host-only exposure</td><td><code>sudo nmap -p- 192.168.56.K</code> from Metasploitable or the host</td><td>no target ports open</td></tr>
+<tr><td>No bridged adapters</td><td>VirtualBox → each VM → Network</td><td>NAT/host-only only</td></tr>
+</table></section>
+<section class="block prose" id="burp"><h2><span class="num">9</span> Burp Suite and the testing browser</h2>
+<ol>
+<li>Burp Community is preinstalled on Kali: <code>burpsuite</code> (or <code>sudo apt install burpsuite</code>). It listens on <code>127.0.0.1:8080</code>.</li>
+<li>Easiest: <em>Proxy → Intercept → Open browser</em> (built-in Chromium, already trusts Burp's CA).</li>
+<li>Dedicated Firefox profile: <code>firefox -P</code> → new profile <code>burp</code> → Network Settings → manual proxy 127.0.0.1:8080 (also for HTTPS) → visit <code>http://burp</code> → download CA → Settings → Certificates → Import → trust for websites.</li>
+<li>Every session: <em>Target → Scope</em> → add the lab target; hide out-of-scope items.</li>
+</ol>
+<p>Only ever trust Burp's CA in the dedicated profile, never your everyday browser.</p></section>
+<section class="block prose" id="snapshots"><h2><span class="num">10</span> Snapshot policy</h2>
+<ul>
+<li><code>clean-install</code> on Kali after first setup; <code>clean</code> on Metasploitable.</li>
+<li>New snapshot before: big upgrades, installing new tool stacks, any lab that says "this may break things".</li>
+<li>Prune old ones monthly (they consume disk). Snapshots aren't backups; your notes are your real backup.</li>
+</ul></section>
+<section class="block prose" id="course-tools"><h2><span class="num">11</span> Course repo and commands</h2>
+<pre><code>git clone https://github.com/brgrkng/white-knight.git F:\Cybersec   # if rebuilding the host
+cd F:\Cybersec
+.\course.ps1 status
+.\course.ps1 start 1              # sets in_progress + started date, commits, pushes
+.\course.ps1 start project 0
+.\course.ps1 start oneoff 1
+.\course.ps1 open                 # opens the current lesson
+node tools\build.mjs              # regenerate pages after editing content\
+node tools\serve.mjs              # preview at http://localhost:8642</code></pre>
+<ul>
+<li>Finishing a day happens in a Claude Code session, which checks the completion bar and sets <code>done</code>.</li>
+<li><code>notes/</code> is public lab notes. <code>private/</code> is git-ignored, for anything about real programs or third-party systems. Check <code>git status</code> before committing notes.</li>
+<li>If PowerShell blocks the script: <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>, or run <code>powershell -ExecutionPolicy Bypass -File .\course.ps1 status</code>.</li>
+</ul></section>
+<section class="block prose" id="notifier"><h2><span class="num">12</span> Reminder notifier (install, test, uninstall)</h2>
+<p>A scheduled task runs <code>scripts\notify.ps1</code> (Windows PowerShell 5.1) every 2 hours between 09:00 and 23:00. If anything is in progress it shows one toast naming it and how long it's been open; clicking opens the page on the live site. Nothing in progress: no toast. Errors go to <code>scripts\notify.log</code>.</p>
+<p><strong>Requirements:</strong> the BurntToast module (<code>Install-Module BurntToast -Scope CurrentUser</code>). Without it, the script falls back to the built-in Windows toast API.</p>
+<p><strong>Install</strong> (no admin needed; reads the window from <code>progress.json → notify</code>):</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File F:\Cybersec\scripts\install-notifier.ps1</code></pre>
+<p><strong>Test:</strong></p>
+<pre><code>powershell -ExecutionPolicy Bypass -File F:\Cybersec\scripts\notify.ps1 -Force    # ignores the time window
+Start-ScheduledTask -TaskName 'White Knight reminders'                              # runs the real task
+Get-ScheduledTaskInfo -TaskName 'White Knight reminders'                            # LastTaskResult 0 = ok</code></pre>
+<p><strong>Change the window:</strong> edit <code>notify.startHour</code>, <code>endHour</code>, <code>everyHours</code> in <code>progress.json</code>, then re-run the installer.</p>
+<p><strong>Uninstall:</strong></p>
+<pre><code>powershell -ExecutionPolicy Bypass -File F:\Cybersec\scripts\uninstall-notifier.ps1
+# or manually:
+Unregister-ScheduledTask -TaskName 'White Knight reminders' -Confirm:$false
+# optional: remove the toast module and the log
+Uninstall-Module BurntToast
+Remove-Item F:\Cybersec\scripts\notify.log -ErrorAction SilentlyContinue</code></pre></section>
+<section class="block prose" id="troubleshooting"><h2><span class="num">13</span> Troubleshooting</h2>
+<table>
+<tr><th>Symptom</th><th>Check</th></tr>
+<tr><td>VMs very slow, turtle icon</td><td>Hyper-V is active (VBS/Memory Integrity, WSL2). Expected; reduce to one VM, give Kali 2 CPUs. Disabling Memory Integrity is a security trade-off: decide deliberately.</td></tr>
+<tr><td>Kali has no internet</td><td><code>ip route</code>: default route must be via eth0 (NAT). Adapter 1 must be NAT.</td></tr>
+<tr><td>VM gets no 192.168.56.x address</td><td>Host-only DHCP server enabled? <code>sudo dhclient eth1</code> (Kali) / <code>eth0</code> (Metasploitable).</td></tr>
+<tr><td><code>docker: permission denied</code></td><td>Log out/in after <code>usermod -aG docker</code>.</td></tr>
+<tr><td>Juice Shop not loading</td><td><code>docker logs juice-shop</code>; it needs ~30 s after start.</td></tr>
+<tr><td>DVWA errors about the database</td><td>Click <em>Create / Reset Database</em> on <code>/setup.php</code>.</td></tr>
+<tr><td>Site shows "progress unavailable" locally</td><td>Don't open HTML via file://. Use <code>node tools\serve.mjs</code>.</td></tr>
+<tr><td>No toasts</td><td>Something must be <code>in_progress</code>, time must be inside the window, Focus Assist/Do Not Disturb off; check <code>scripts\notify.log</code>.</td></tr>
+</table></section>
+<section class="block prose" id="teardown"><h2><span class="num">14</span> Full teardown</h2>
+<ol>
+<li>Uninstall the notifier (section above).</li>
+<li>In Kali: <code>docker rm -f juice-shop dvwa lab-dns</code>; <code>docker system prune -a</code>.</li>
+<li>VirtualBox: right-click each VM → Remove → Delete all files.</li>
+<li>Remove the host-only network in Network Manager; uninstall VirtualBox (<code>winget uninstall Oracle.VirtualBox</code>).</li>
+<li>Delete <code>F:\VMs</code>.</li>
+</ol></section>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>

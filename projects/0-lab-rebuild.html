@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 0 project: rebuild, scan, capture · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="project" data-page="projects/0-lab-rebuild.html">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 0 · Environment &amp; Foundations <span>/</span> Project</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 0 · Phase project · 3–5 hours</p>
+  <h1>Phase 0 project: rebuild, scan, capture</h1>
+  <p class="lede">Prove the lab is yours: rebuild it from your own guide, enumerate Metasploitable, label real packets in Wireshark, and compare the network view with Burp's HTTP view.</p>
+  <div class="status-banner" id="item-status" data-item="page" data-page="projects/0-lab-rebuild.html">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this project</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start project 0</code><button class="copy" type="button" data-copy=".\course.ps1 start project 0">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="block prose"><h2>Brief</h2>
+<p>Phase 0 gave you a lab, Linux basics, networking and HTTP. This project checks all of it together, with no step-by-step instructions.</p>
+<ol>
+<li><strong>Rebuild.</strong> Using only <em>your</em> notes (<code>notes/lab.md</code>) plus the site's setup guide as a fallback, rebuild at least one VM target and both Docker targets from scratch (restore Kali to <code>clean-install</code> or start fresh). Note every place your notes failed you, and fix them.</li>
+<li><strong>Verify isolation.</strong> Re-run the reachability matrix from Day 4 and paste the results.</li>
+<li><strong>Enumerate Metasploitable.</strong> Full TCP scan plus version detection. For every open port: service, version, and one sentence on what you think it is or does. No exploitation.</li>
+<li><strong>Wireshark: handshake + DNS.</strong> In Kali, capture a TCP three-way handshake (e.g. to Metasploitable's port 80) and a DNS lookup. Label each packet: who sent it, flags or record type, and what it means.</li>
+<li><strong>Wireshark vs Burp.</strong> Capture one HTTP exchange with Juice Shop or DVWA in <em>both</em> Wireshark (listen on <code>lo</code>) and Burp. Explain in a paragraph what each view shows that the other doesn't.</li>
+<li><strong>Lab README.</strong> One page in <code>notes/lab-README.md</code>: architecture diagram (ASCII is fine), machines and adapters, addresses, how to start/stop everything, isolation checks, snapshot policy.</li>
+</ol>
+<div class="callout"><p>Wireshark is preinstalled on Kali. Run it with <code>sudo wireshark</code> or add yourself to the <code>wireshark</code> group. Useful display filters: <code>tcp.flags.syn==1</code>, <code>dns</code>, <code>http</code>, <code>ip.addr==192.168.56.M</code>.</p></div></section>
+<section class="block"><h2>Earlier skills this uses</h2><ul class="skills"><li><strong>Day 1:</strong> scope and authorization discipline; machine/hypervisor awareness</li><li><strong>Day 2:</strong> Linux navigation, permissions, pipes; package management</li><li><strong>Days 3–4:</strong> VM networking modes; Docker bind addresses; reachability testing; rebuild from notes</li><li><strong>Day 5:</strong> TCP handshake; ports and services; DNS records; nmap -sS/-sV/-p-</li><li><strong>Day 6:</strong> HTTP anatomy; Burp proxy and history</li></ul></section>
+
+<section class="block">
+  <h2>Deliverables</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). A Claude Code session checks the real thing before marking it done.</p>
+  <ul class="deliverables"><li><label><input type="checkbox" data-key="0-lab-rebuild-d1"> <span>Rebuilt at least one VM target and both Docker targets from your own notes; notes updated where they failed</span></label></li><li><label><input type="checkbox" data-key="0-lab-rebuild-d2"> <span>Reachability matrix re-run with all expected passes and fails (output pasted in notes)</span></label></li><li><label><input type="checkbox" data-key="0-lab-rebuild-d3"> <span>Metasploitable service table: port, service, version, one-line explanation for every open TCP port</span></label></li><li><label><input type="checkbox" data-key="0-lab-rebuild-d4"> <span>Wireshark: TCP handshake packets labelled (SYN, SYN-ACK, ACK with seq/ack explained)</span></label></li><li><label><input type="checkbox" data-key="0-lab-rebuild-d5"> <span>Wireshark: DNS query and response labelled (record type, resolver, answer)</span></label></li><li><label><input type="checkbox" data-key="0-lab-rebuild-d6"> <span>Paragraph comparing the Wireshark and Burp views of the same HTTP exchange</span></label></li><li><label><input type="checkbox" data-key="0-lab-rebuild-d7"> <span><code>notes/lab-README.md</code> written (architecture, adapters, addresses, start/stop, isolation checks, snapshots)</span></label></li></ul>
+</section>
+<section class="block"><h2>If you're stuck</h2><div class="hint-group"><h3>Wireshark shows nothing for my local HTTP request</h3><div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Juice Shop and DVWA are on 127.0.0.1, so the traffic never touches eth0/eth1.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Capture on the loopback interface <code>lo</code>.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: pick the interface the traffic actually crosses. For Metasploitable traffic that's eth1 (host-only).</p></div></details></div></div><div class="hint-group"><h3>Burp vs Wireshark: what am I supposed to notice?</h3><div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Think about layers: what does each tool show below HTTP?</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Wireshark shows TCP segments, handshakes, retransmits, timing and all protocols. Burp shows only HTTP, but lets you edit and replay it, and decrypts TLS.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: Wireshark is a layer 2–7 observer; Burp is a layer 7 participant (man-in-the-middle).</p></div></details></div></div></section>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

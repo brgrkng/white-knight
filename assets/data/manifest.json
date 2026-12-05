@@ -1,0 +1,85 @@
+{
+  "generated": "2026-12-05",
+  "days": {
+    "1": {
+      "title": "Orientation, ethics and scope, machine check",
+      "phase": 0,
+      "url": "days/day-01.html"
+    },
+    "2": {
+      "title": "Linux survival (Bandit 0–10)",
+      "phase": 0,
+      "url": "days/day-02.html"
+    },
+    "3": {
+      "title": "Build the lab (Kali, host-only network, snapshots)",
+      "phase": 0,
+      "url": "days/day-03.html"
+    },
+    "4": {
+      "title": "Targets + rebuild drill",
+      "phase": 0,
+      "url": "days/day-04.html"
+    },
+    "5": {
+      "title": "Networking refresh + nmap basics",
+      "phase": 0,
+      "url": "days/day-05.html"
+    },
+    "6": {
+      "title": "HTTP in depth + Burp setup",
+      "phase": 0,
+      "url": "days/day-06.html"
+    },
+    "7": {
+      "title": "Web apps from an attacker's view",
+      "phase": 1,
+      "url": "days/day-07.html"
+    },
+    "8": {
+      "title": "Manual recon",
+      "phase": 1,
+      "url": "days/day-08.html"
+    },
+    "9": {
+      "title": "Finding endpoints in JavaScript",
+      "phase": 1,
+      "url": "days/day-09.html"
+    },
+    "10": {
+      "title": "Automated content discovery (ffuf, Gobuster)",
+      "phase": 1,
+      "url": "days/day-10.html"
+    },
+    "11": {
+      "title": "Burp in depth",
+      "phase": 1,
+      "url": "days/day-11.html"
+    },
+    "12": {
+      "title": "Passive recon, scope, dangling DNS",
+      "phase": 1,
+      "url": "days/day-12.html"
+    },
+    "13": {
+      "title": "Encoding, hashing and encryption",
+      "phase": 1,
+      "url": "days/day-13.html"
+    },
+    "14": {
+      "title": "Build your recon methodology",
+      "phase": 1,
+      "url": "days/day-14.html"
+    },
+    "15": {
+      "title": "Buffer + Phase 1 quiz",
+      "phase": 1,
+      "url": "days/day-15.html"
+    }
+  },
+  "pages": [
+    "projects/0-lab-rebuild.html",
+    "projects/1-juice-shop-recon.html",
+    "projects/1-natas.html"
+  ]
+}

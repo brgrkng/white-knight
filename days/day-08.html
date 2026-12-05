@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 8: Manual recon · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="8">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 1 · How Web Apps Work &amp; Recon <span>/</span> Day 8</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 1 · Day 8 · 60–90 min</p>
+  <h1>Manual recon</h1>
+  <p class="lede">Browse like a tester: map every feature, read robots.txt and sitemaps, view source and comments, and fingerprint the technology from headers, errors and files. No automated scanners today.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="8">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 8</code><button class="copy" type="button" data-copy=".\course.ps1 start 8">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Walk an app systematically and record every feature and input</li><li>Pull information from robots.txt, sitemaps, comments and error pages</li><li>Fingerprint the stack from headers, cookies, file paths and errors</li><li>Solve three PortSwigger information-disclosure labs</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="8"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>Use the app first</h3>
+<p>Before any tool, use the application like a curious customer, with Burp recording. Register, log in, buy something, review something, reset your password, change your profile, upload a file. Every feature is a bundle of endpoints and parameters you'll test later, and you can't test what you didn't trigger. Keep a <strong>feature list</strong>: feature → URL(s) → parameters → who should be allowed.</p>
+
+<h3>Files that talk</h3>
+<ul>
+<li><code>/robots.txt</code>: "please don't crawl these" is effectively "here's what we'd rather you didn't see".</li>
+<li><code>/sitemap.xml</code>: pages the owner wants indexed, sometimes including forgotten ones.</li>
+<li><code>/.well-known/security.txt</code>: security contact and policy (and on a real target, the first thing to read).</li>
+<li>Common leftovers: <code>/backup</code>, <code>*.bak</code>, <code>*.old</code>, <code>~</code> editor files, <code>/.git/</code>, <code>/.env</code>, <code>/server-status</code>, <code>/phpinfo.php</code>. Day 10 automates guessing these; today you check by hand what the app hints at.</li>
+</ul>
+
+<h3>View source and comments</h3>
+<p>Right-click → View Page Source (not just DevTools Elements, which shows the live DOM). Look for HTML comments (<code>&lt;!-- TODO remove debug link --&gt;</code>), hidden form fields, commented-out links, script and stylesheet paths (they reveal frameworks and versions), and inline config objects with API URLs or keys.</p>
+
+<h3>Fingerprinting the stack</h3>
+<table>
+<tr><th>Clue</th><th>Example</th><th>Suggests</th></tr>
+<tr><td>Headers</td><td><code>Server: Apache/2.2.8 (Ubuntu)</code>, <code>X-Powered-By: Express</code></td><td>Web server, framework and often exact version</td></tr>
+<tr><td>Cookies</td><td><code>PHPSESSID</code>, <code>JSESSIONID</code>, <code>ASP.NET_SessionId</code>, <code>connect.sid</code></td><td>PHP, Java, .NET, Node/Express</td></tr>
+<tr><td>Paths</td><td><code>/wp-content/</code>, <code>.aspx</code>, <code>/static/js/main.*.js</code></td><td>WordPress, ASP.NET, a bundled SPA</td></tr>
+<tr><td>Errors</td><td>Stack traces, default 404 pages</td><td>Framework, language, file paths, debug mode</td></tr>
+<tr><td>Favicon / page titles</td><td>Default framework icons</td><td>Off-the-shelf products</td></tr>
+</table>
+<p>Why versions matter: a version maps to known CVEs (Day 45). Why errors matter: <strong>force them</strong>. Wrong types (<code>id=abc</code>), missing parameters, huge values, unexpected methods. A verbose error can hand you the framework, a file path and a SQL query in one response.</p>
+
+<h3>Writing it down</h3>
+<p>Recon only pays off if it's recorded. From today keep a recon file per target with sections: <em>Tech stack</em>, <em>Features</em>, <em>Endpoints</em>, <em>Interesting files</em>, <em>Leaks</em>, <em>Ideas to test</em>. Day 14 turns your process into a reusable checklist.</p>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://portswigger.net/web-security/information-disclosure" target="_blank" rel="noopener">PortSwigger: Information disclosure</a> <span class="muted">· today's labs come from here</span></li>
+<li><a href="https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/" target="_blank" rel="noopener">OWASP WSTG: Information gathering</a> <span class="muted">· the full recon chapter</span></li>
+<li><a href="https://addons.mozilla.org/en-US/firefox/addon/wappalyzer/" target="_blank" rel="noopener">Wappalyzer (Firefox add-on)</a> <span class="muted">· install in your burp profile</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d8-l1"> <span>Feature walk with Burp recording</span></label>
+  <p class="target"><span class="pill">Target</span> Juice Shop</p>
+  <div class="lab-body"><p>Use every feature you can find (register, login, search, basket, checkout, reviews, complaints, profile, password change, photo wall...). Build a table in <code>notes/juice-shop-recon.md</code>: feature, request(s), parameters, who should be allowed.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Open the side menu, the account menu, and the footer. Some features only appear after login or after adding items to the basket.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Use Burp's Target → Site map to see every path you've touched so far.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: aim for 15+ features. The recon table is the backbone of the Phase 1 project.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d8-l2"> <span>robots.txt, comments, and forced errors</span></label>
+  <p class="target"><span class="pill">Target</span> Juice Shop</p>
+  <div class="lab-body"><p>Check <code>/robots.txt</code> and follow what it hints. Read the page source of the main page. Then force at least three errors (bad IDs, wrong types, unknown API routes) and record what each reveals.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>robots.txt points at a directory. Try browsing it.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Try <code>/rest/products/abc/reviews</code>, <code>/api/Users/999999</code>, <code>/rest/nonexistent</code>.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: one of Juice Shop's error pages is a full stack trace with framework names and file paths. Note the versions you see.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d8-l3"> <span>Fingerprint DVWA and Metasploitable's web server</span></label>
+  <p class="target"><span class="pill">Target</span> DVWA (127.0.0.1:4280) and http://METASPLOITABLE-IP/</p>
+  <div class="lab-body"><pre><code>whatweb -v http://127.0.0.1:4280
+curl -sI http://192.168.56.M/
+whatweb http://192.168.56.M/</code></pre>
+<p>List server software, language, framework and versions for each, and how you know (which clue).</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p><code>curl -sI</code> fetches headers only.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Metasploitable's root page links to several apps. Fingerprint the main page and at least one of them.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: corroborate. A version from a header plus the same version from an error page is a fact; one clue alone is a guess.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d8-l4"> <span>PortSwigger: three information-disclosure labs</span></label>
+  <p class="target"><span class="pill">Target</span> PortSwigger Academy (hosted labs)</p>
+  <div class="lab-body"><p>Solve, in order:</p>
+<ol><li><em>Information disclosure in error messages</em></li><li><em>Information disclosure on debug page</em></li><li><em>Source code disclosure via backup files</em></li></ol>
+<p>Use only Burp and the browser. After each, write one line on how you found it.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Lab 1: what happens if a parameter gets a value of the wrong type? Lab 2: read the HTML comments. Lab 3: what does robots.txt tell crawlers to avoid?</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Lab 1 wants a framework version, lab 2 wants an environment variable value, lab 3 wants a hard-coded password.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: forced errors; comments pointing to debug pages; robots.txt pointing to backup directories with <code>.bak</code> source files.</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Is robots.txt a security control?</p>
+  <details><summary>Show answer</summary><div class="a"><p>No. It's a polite request to crawlers that anyone can read, and it often lists exactly the paths an owner considers sensitive.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Name four places that reveal the tech stack without any scanner.</p>
+  <details><summary>Show answer</summary><div class="a"><p>Response headers (Server, X-Powered-By), cookie names, file paths and extensions, error pages and stack traces. Also page source (script names), favicons and titles.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> You see <code>Server: Apache/2.2.8 (Ubuntu) DAV/2</code>. What do you write in your notes and what do you do next?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Record the exact version and modules. Next, check it corroborates elsewhere (error page, -sV), then later look up known CVEs for that version (Day 45). It's also an info-disclosure finding by itself (version banner).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> An HTML comment says <code>&lt;!-- old admin at /admin-v1 --&gt;</code>. What's your next request, and what are you looking for?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Request <code>/admin-v1</code> (and variants) unauthenticated and as a low-privilege user. Look for missing access control, old vulnerable code, or default credentials. Old features are often forgotten by whoever maintains access checks.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Why deliberately cause errors during recon?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Error handlers are often the least-reviewed code. Verbose errors leak frameworks, versions, file paths, queries and sometimes data.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>What was the single most useful leak you found today, and how did you find it?</p>
+  <pre class="log-tpl"><code>### Day 8 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-07.html">← Day 7: Web apps from an attacker's view</a>
+  <a class="next" href="day-09.html">Day 9: Finding endpoints in JavaScript →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 5: Networking refresh + nmap basics · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="5">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 0 · Environment &amp; Foundations <span>/</span> Day 5</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 0 · Day 5 · 90–120 min</p>
+  <h1>Networking refresh + nmap basics</h1>
+  <p class="lede">The parts of networking you'll lean on every day: layers and encapsulation, the TCP handshake, ports and services done properly, subnetting by hand, and DNS. Then your first real scans, against Metasploitable.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="5">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 5</code><button class="copy" type="button" data-copy=".\course.ps1 start 5">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Calculate network, broadcast, host range and host count for any IPv4 CIDR by hand</li><li>Describe the TCP handshake and what a SYN scan does with it</li><li>Map 15 common ports to their services from memory</li><li>Run host discovery, a port scan and version detection with nmap and read the output</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="5"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>Layers and encapsulation</h3>
+<p>When your browser sends <code>GET /</code>, the HTTP text goes into a <strong>TCP segment</strong> (adds source/destination <em>ports</em>, sequence numbers, flags), which goes into an <strong>IP packet</strong> (adds source/destination <em>addresses</em>), which goes into an <strong>Ethernet frame</strong> (adds MAC addresses for the next hop only). Each layer only reads its own header. Testers care because each layer has its own tools: nmap mostly speaks layer 3/4, Burp speaks layer 7, Wireshark shows them all.</p>
+
+<h3>TCP handshake, and what scanners do with it</h3>
+<pre><code>client                server
+  SYN  (seq=x)    --->            "I want to talk on port 80"
+       <---  SYN-ACK (seq=y, ack=x+1)   port OPEN
+  ACK  (ack=y+1)  --->            connection established
+
+  SYN             --->
+       <---  RST                        port CLOSED
+  SYN             --->
+       (nothing / ICMP unreachable)     port FILTERED (firewall)</code></pre>
+<p>A <strong>SYN scan</strong> (<code>-sS</code>, needs root) sends the SYN, reads the answer, then sends RST instead of finishing. A <strong>connect scan</strong> (<code>-sT</code>) asks the OS to complete the full handshake: slower, louder (it shows up in app logs), but needs no root. UDP (<code>-sU</code>) has no handshake, so it's slow and ambiguous: no reply could mean open or filtered.</p>
+
+<h3>Ports and services, properly</h3>
+<table>
+<tr><th>Port</th><th>Service</th><th>Port</th><th>Service</th></tr>
+<tr><td>21</td><td>FTP</td><td>139/445</td><td>NetBIOS / SMB (file shares)</td></tr>
+<tr><td>22</td><td>SSH</td><td>161/udp</td><td>SNMP</td></tr>
+<tr><td>23</td><td>Telnet (plain text)</td><td>389</td><td>LDAP</td></tr>
+<tr><td>25</td><td>SMTP</td><td>443</td><td>HTTPS</td></tr>
+<tr><td>53</td><td>DNS (udp+tcp)</td><td>1433 / 3306 / 5432</td><td>MSSQL / MySQL / PostgreSQL</td></tr>
+<tr><td>80</td><td>HTTP</td><td>3389</td><td>RDP</td></tr>
+<tr><td>110 / 143</td><td>POP3 / IMAP</td><td>5900</td><td>VNC</td></tr>
+<tr><td>111</td><td>rpcbind</td><td>8080 / 8443</td><td>alt HTTP(S), admin panels, proxies</td></tr>
+</table>
+<p>A port number is a <em>convention</em>, not a guarantee. SSH can run on 2222 and a web server on 21. That's why you run version detection (<code>-sV</code>) instead of trusting the number.</p>
+
+<h3>Subnetting by hand</h3>
+<p>An IPv4 address is 32 bits. <code>/n</code> means the first <em>n</em> bits are network, the remaining <code>32−n</code> are host. Hosts per subnet = 2<sup>(32−n)</sup> − 2 (minus network and broadcast).</p>
+<p><strong>The block-size method</strong> (no binary needed): find the octet where the mask "cuts", then block size = 256 − mask value in that octet.</p>
+<p>Worked example: <code>172.16.45.130/22</code></p>
+<ol>
+<li>/22 → mask 255.255.<strong>252</strong>.0. The cut is in the 3rd octet.</li>
+<li>Block size = 256 − 252 = <strong>4</strong>. Networks start at multiples of 4 in octet 3: …44, 48…</li>
+<li>45 falls in the block starting at 44 → network <code>172.16.44.0</code>.</li>
+<li>Next network is 172.16.48.0, so broadcast = <code>172.16.47.255</code>.</li>
+<li>Hosts: <code>172.16.44.1 – 172.16.47.254</code>, count 2<sup>10</sup> − 2 = <strong>1022</strong>.</li>
+</ol>
+<p>Mask values to memorise: /25=128, /26=192, /27=224, /28=240, /29=248, /30=252 (in the cut octet; the same series repeats for /17–/24 in octet 3, and /9–/16 in octet 2).</p>
+<p>Why testers care: scope documents list CIDRs. "10.10.8.0/21 is in scope" means you must know whether 10.10.16.5 is in (it isn't: 8.0–15.255).</p>
+
+<h3>DNS: records and resolution</h3>
+<p>Your machine asks a <strong>recursive resolver</strong> (your ISP's, 1.1.1.1, etc.). On a cache miss the resolver walks the tree: root servers → <code>.com</code> TLD servers → the domain's <strong>authoritative</strong> NS → answer. Records: A/AAAA (address), CNAME (alias), MX (mail), TXT (SPF, verification), NS (who's authoritative), PTR (reverse), SOA (zone metadata).</p>
+<pre><code>dig example.com A +short
+dig example.com MX
+dig -x 192.168.56.1          # reverse lookup
+dig @1.1.1.1 example.com     # ask a specific resolver</code></pre>
+<p>Looking up public DNS records is normal internet use. <em>Enumerating</em> a domain (brute-forcing subdomains, zone transfer attempts) is active recon and needs authorization: Day 12.</p>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://nmap.org/book/man.html" target="_blank" rel="noopener">Nmap Reference Guide (official)</a> <span class="muted">· port scanning basics and scan types chapters</span></li>
+<li><a href="https://www.practicalnetworking.net/stand-alone/subnetting-mastery/" target="_blank" rel="noopener">Practical Networking: subnetting mastery</a> <span class="muted">· the clearest subnetting series around</span></li>
+<li><a href="https://howdns.works/" target="_blank" rel="noopener">How DNS works (comic)</a> <span class="muted">· resolution walkthrough</span></li>
+<li><a href="https://www.cloudflare.com/learning/dns/what-is-dns/" target="_blank" rel="noopener">Cloudflare Learning: What is DNS?</a> <span class="muted">· record types and resolvers</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d5-l1"> <span>Subnetting by hand (no calculator)</span></label>
+  <p class="target"><span class="pill">Target</span> paper</p>
+  <div class="lab-body"><p>For each, give network, broadcast, first and last host, and host count:</p>
+<ol><li><code>192.168.10.77/26</code></li><li><code>10.4.19.200/20</code></li><li><code>172.20.5.9/30</code></li><li>Your lab network <code>192.168.56.0/24</code>: how many VMs could it hold?</li><li>Scope says <code>10.10.8.0/21</code>. Are <code>10.10.15.250</code> and <code>10.10.16.3</code> in scope?</li></ol>
+<p>Check yourself afterwards with <code>ipcalc</code> in Kali (<code>sudo apt install ipcalc</code>).</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Find which octet the mask cuts. /26 cuts octet 4, /20 cuts octet 3, /21 cuts octet 3.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Block sizes: /26 → 64, /20 → 16 (in octet 3), /30 → 4, /21 → 8 (in octet 3).</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: network = largest multiple of the block size ≤ the address's value in that octet; broadcast = next network − 1. For #5: 8–15 is in, 16 starts the next /21.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d5-l2"> <span>Host discovery on the lab network</span></label>
+  <p class="target"><span class="pill">Target</span> 192.168.56.0/24 (your host-only network only)</p>
+  <div class="lab-body"><pre><code>ip -br a                          # confirm you're on 192.168.56.x
+sudo nmap -sn 192.168.56.0/24     # ping sweep: who's alive?</code></pre>
+<p>Identify every host found: which is Windows, which is Kali, which is Metasploitable, which is the DHCP server?</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Compare the IPs with what you recorded on Days 3–4.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>On a local network nmap uses ARP for <code>-sn</code>, so it also shows MAC vendors. VirtualBox NICs show as "Oracle VirtualBox".</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: always check your own interface and target range first. Scanning the wrong range (e.g. your real LAN) is how lab work leaks into the real world.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d5-l3"> <span>Port scan and version detection on Metasploitable</span></label>
+  <p class="target"><span class="pill">Target</span> Metasploitable (host-only IP)</p>
+  <div class="lab-body"><pre><code>sudo nmap -sS 192.168.56.M                 # top 1000 TCP ports
+sudo nmap -sS -p- --min-rate 1000 192.168.56.M -oN ms-allports.txt
+sudo nmap -sV -sC -p 21,22,23,80,139,445,3306 192.168.56.M -oN ms-versions.txt</code></pre>
+<p>For each open port, write: port, service nmap guessed, version, and what you think it is. Don't exploit anything; that's Phase 4.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p><code>-p-</code> scans all 65535 ports. Several services on Metasploitable live above 1000.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p><code>-sC</code> runs default NSE scripts. Read their output under each port: anonymous FTP, SMB info, HTTP titles.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: discover broadly (<code>-p-</code>), then interrogate narrowly (<code>-sV -sC -p LIST</code>). Saving with <code>-oN</code> lets you diff later.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d5-l4"> <span>SYN vs connect scan</span></label>
+  <p class="target"><span class="pill">Target</span> Metasploitable</p>
+  <div class="lab-body"><p>Scan port 80 both ways and compare the timing and anything Metasploitable's web log records:</p>
+<pre><code>sudo nmap -sS -p 80 192.168.56.M
+nmap -sT -p 80 192.168.56.M
+# on Metasploitable:
+sudo tail /var/log/apache2/access.log</code></pre></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Does either scan show up in the Apache access log? Why might neither?</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Apache logs HTTP requests, not TCP connections. Neither scan sends HTTP. Try <code>-sV</code> on port 80 and check again.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: <code>-sT</code> completes handshakes (visible to connection-level logging and IDS); <code>-sV</code> sends real probes (visible to application logs). Stealth is a spectrum, not a switch.</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Give network, broadcast and host count for <code>10.1.1.100/27</code>.</p>
+  <details><summary>Show answer</summary><div class="a"><p>/27 → block 32 in octet 4. 100 falls in 96–127. Network 10.1.1.96, broadcast 10.1.1.127, hosts .97–.126 = 30.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What does nmap conclude from SYN→RST, SYN→SYN-ACK, and SYN→(nothing)?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Closed; open; filtered (a firewall dropped it, or the host is down).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> nmap shows port 2222 open with service "EtherNetIP-1?". What next?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Don't trust the port-number guess. Run <code>-sV -p 2222</code>, or grab the banner manually with <code>nc 192.168.56.M 2222</code>. It's quite possibly SSH on a non-standard port.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Name the services on 21, 22, 25, 53, 139/445, 3306, 3389.</p>
+  <details><summary>Show answer</summary><div class="a"><p>FTP, SSH, SMTP, DNS, SMB, MySQL, RDP.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> Scope: <code>203.0.113.64/26</code>. A host at 203.0.113.130 looks interesting. In scope?</p>
+  <details><summary>Show answer</summary><div class="a"><p>No. /26 = block 64: 64–127. .130 is in the next block (128–191). Out of scope.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What does a CNAME record do, and what happens if it points at something that no longer exists?</p>
+  <details><summary>Show answer</summary><div class="a"><p>It aliases one name to another. If the target is deleted (e.g. a cloud resource) but the CNAME stays, it's "dangling", and whoever claims that target name can serve content on your subdomain: subdomain takeover (Day 12).</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>How did the hand subnetting go: which step trips you? List three Metasploitable services that made you curious.</p>
+  <pre class="log-tpl"><code>### Day 5 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-04.html">← Day 4: Targets + rebuild drill</a>
+  <a class="next" href="day-06.html">Day 6: HTTP in depth + Burp setup →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

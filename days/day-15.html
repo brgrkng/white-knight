@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 15: Buffer + Phase 1 quiz · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="15">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 1 · How Web Apps Work &amp; Recon <span>/</span> Day 15</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 1 · Day 15 · 60–120 min</p>
+  <h1>Buffer + Phase 1 quiz</h1>
+  <p class="lede">Catch up on anything unfinished from Phases 0–1, take a longer cumulative quiz, and check your weak spots before Phase 2 starts breaking things.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="15">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 15</code><button class="copy" type="button" data-copy=".\course.ps1 start 15">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Close any open lab tasks from Days 1–14</li><li>Pass a cumulative quiz across networking, HTTP, Linux and recon</li><li>Update the Weak spots section of LOG.md honestly</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="15"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>How to use a buffer day</h3>
+<ol>
+<li><strong>Audit:</strong> scroll the dashboard. Any day with unchecked labs? Any one-off (Natas 0–10) or the Phase 1 project not started? Pick what you'll finish today.</li>
+<li><strong>Weak spots first:</strong> open LOG.md's <em>Weak spots</em>. For each tag, redo one lab task from that day without hints.</li>
+<li><strong>Quiz:</strong> do the cumulative quiz below cold, on paper. Mark anything you'd hesitate on, even if you got it right.</li>
+<li><strong>Update LOG.md:</strong> add or remove weak-spot tags. The warm-ups bias towards them from now on.</li>
+</ol>
+<div class="callout"><p><strong>Before Phase 2:</strong> Phase 2 assumes you can, without notes: scope a target, verify lab isolation, read raw HTTP, use Burp Repeater and Intruder, extract endpoints from JS, run calibrated ffuf, and subnet a /2x by hand. If any of those feel shaky, spend today there.</p></div>
+<h3>A note on pace</h3>
+<p>Being behind the 60-day calendar doesn't matter; skipping fundamentals does. If the Phase 1 project isn't done, do it before Day 16. It's the best preparation for Phase 2 there is.</p>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://github.com/brgrkng/white-knight/blob/main/LOG.md" target="_blank" rel="noopener">Your LOG.md</a> <span class="muted">· weak spots drive the warm-ups</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d15-l1"> <span>Close open lab tasks</span></label>
+  <p class="target"><span class="pill">Target</span> anything unchecked in Days 1–14</p>
+  <div class="lab-body"><p>List every unfinished task, finish them, and note in LOG.md anything that took more than one attempt.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>The dashboard and your LOG.md entries are the quickest way to spot gaps.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If a lab depends on a broken lab target, rebuild it from your notes (the Day 4 drill again).</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: finish before you add. Unfinished fundamentals compound.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d15-l2"> <span>Weak-spot redo</span></label>
+  <p class="target"><span class="pill">Target</span> one lab task per weak-spot tag</p>
+  <div class="lab-body"><p>For each tag in LOG.md's Weak spots, redo one related lab task with no hints. If it's now easy, remove the tag. If not, keep it and say what's still unclear.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Subnets: do five fresh CIDR calculations. Ports: write the port table from memory.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Burp or JS recon: repeat Day 9's endpoint extraction on DVWA or a PortSwigger lab.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: retrieval practice. Doing it cold is what makes it stick, not re-reading.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d15-l3"> <span>Natas 0–10 (if not done)</span></label>
+  <p class="target"><span class="pill">Target</span> OverTheWire Natas: see the one-off page</p>
+  <div class="lab-body"><p>If you haven't done the Natas one-off yet, today is a good day. See <a href="../projects/1-natas.html">the one-off page</a>.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Natas is web-only: the browser, view-source, DevTools and Burp.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Each level is one recon or HTTP idea from this phase.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: everything from Days 6–13 applies.</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Give network, broadcast and usable host range for <code>10.20.30.40/28</code>.</p>
+  <details><summary>Show answer</summary><div class="a"><p>Block 16 in octet 4: 32–47. Network 10.20.30.32, broadcast 10.20.30.47, hosts .33–.46 (14).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> You start a new Docker target in Kali and <code>ss -tlnp</code> shows <code>0.0.0.0:8000</code>. What do you do and why?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Stop it and re-run with <code>-p 127.0.0.1:8000:...</code>. 0.0.0.0 exposes it on every interface Kali has, and Docker bypasses ufw.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Which request headers and cookie attributes would you check first on a login response, and why?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Set-Cookie flags (HttpOnly, Secure, SameSite, Domain/Path, expiry), Cache-Control on authenticated pages, and any token returned in the body (where is it stored?).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> An SPA's router lists <code>/support/console</code> with a role guard. Your next three steps?</p>
+  <details><summary>Show answer</summary><div class="a"><p>1) Find the API calls that page makes (JS search). 2) Send them as a normal user and unauthenticated, compare responses. 3) Record status and data. If data comes back, it's an access control bug.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> ffuf against an app returns 200 for every word with size 2,931 except <code>/api</code> (size 87) and <code>/admin</code> (2,931). Which is interesting, and why might <code>/admin</code> still be worth a look?</p>
+  <details><summary>Show answer</summary><div class="a"><p><code>/api</code> is clearly different: real content. <code>/admin</code> matches the catch-all size, so it's probably the SPA shell, but SPAs can have a client route at /admin. Check the JS router for it.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Passive or active: crt.sh lookup; Wayback snapshot reading; dig axfr; nmap -sV.</p>
+  <details><summary>Show answer</summary><div class="a"><p>Passive, passive, active, active.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What does each look like: URL-encoded <code>&lt;</code>, HTML-encoded <code>&lt;</code>, Base64 of <code>{"</code>?</p>
+  <details><summary>Show answer</summary><div class="a"><p><code>%3C</code>, <code>&amp;lt;</code>, <code>eyI</code>... (JWTs start <code>eyJ</code> because they begin <code>{"a</code>).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> You're on Metasploitable as a normal user. Name two Linux commands that might lead to root, and why.</p>
+  <details><summary>Show answer</summary><div class="a"><p><code>sudo -l</code> (commands allowed as root) and <code>find / -perm -4000 2&gt;/dev/null</code> (SUID binaries running as their owner). Also writable cron scripts, docker group membership, readable credentials in configs.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What are the five stages of a security test and which two take most of a professional's time?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Recon, enumeration, exploitation, post-exploitation, reporting. Recon and enumeration (and reporting is often underestimated).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Why does SYN scanning need root, and what does <code>-sT</code> do differently?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Crafting raw SYN packets needs raw sockets (root). <code>-sT</code> uses the OS connect() call to complete full handshakes: no root needed, but slower and more visible.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>Which questions did you hesitate on? Update the Weak spots tags, and write one line on how ready you feel for Phase 2.</p>
+  <pre class="log-tpl"><code>### Day 15 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-14.html">← Day 14: Build your recon methodology</a>
+  <span class="next muted">Day 16: Access control and IDOR concepts (written one phase ahead)</span>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

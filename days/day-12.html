@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 12: Passive recon, scope, dangling DNS · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="12">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 1 · How Web Apps Work &amp; Recon <span>/</span> Day 12</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 1 · Day 12 · 90–120 min</p>
+  <h1>Passive recon, scope, dangling DNS</h1>
+  <p class="lede">Learn the line between passive recon (reading public information) and active recon (sending traffic to the target), and why only one of them is safe without authorization. Then DNS records, certificate transparency, archived URLs and dangling records, practised on your own domains and a DNS server you build in the lab.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="12">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 12</code><button class="copy" type="button" data-copy=".\course.ps1 start 12">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Classify a recon action as passive or active and say what authorization it needs</li><li>Query DNS records with dig, including zone transfers against your own lab server</li><li>Explain certificate transparency and archived URLs as recon sources</li><li>Explain how a dangling CNAME becomes a subdomain takeover</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="12"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>Passive vs active: the line that matters legally</h3>
+<table>
+<tr><th>Passive (reading public info)</th><th>Active (touching the target)</th></tr>
+<tr><td>Searching CT logs on crt.sh</td><td>Brute-forcing subdomains against their DNS</td></tr>
+<tr><td>Reading archived URLs on the Wayback Machine</td><td>Requesting those URLs on the live site at scale</td></tr>
+<tr><td>Normal lookups of a published record (like a browser does)</td><td>Zone-transfer attempts against their name servers</td></tr>
+<tr><td>Reading docs, GitHub, job ads</td><td>Port scanning, fuzzing, vulnerability scanning</td></tr>
+</table>
+<p>Passive recon on public sources is generally legal, but <strong>this course only does it on your own domains and lab</strong>, because the next step after passive recon is always active, and the habit to build is "no scope, no target". On a real program, active recon is fine only for in-scope assets; many programs explicitly ask you not to brute-force their DNS.</p>
+
+<h3>Why subdomains are where the bugs are</h3>
+<p>The main site gets the security budget. <code>staging.</code>, <code>old-api.</code>, <code>jenkins.</code>, <code>grafana.</code> get forgotten: old software, debug modes, default credentials. That's why recon on wildcard-scope programs (<code>*.example.com</code>) starts with finding subdomains.</p>
+
+<h3>Certificate transparency</h3>
+<p>Every publicly trusted TLS certificate must be logged in public CT logs. Each certificate names the hosts it covers, so searching CT for <code>%.example.com</code> lists hostnames the owner got certificates for, including internal-sounding ones. It's passive because you query the log, not the target. Wildcard certificates (<code>*.example.com</code>) hide individual names.</p>
+
+<h3>Archived URLs</h3>
+<p>The Wayback Machine and similar archives keep old pages, and with them old endpoints, parameters, JS files and sometimes documents that were later removed but still exist on the server. Tools like waybackurls pull these lists in bulk.</p>
+
+<h3>Zone transfers</h3>
+<p>Secondary DNS servers sync from the primary using <strong>AXFR</strong>. If a server allows AXFR to anyone, a single <code>dig axfr @ns1.example.com example.com</code> dumps every record in the zone: a complete subdomain list. It's a misconfiguration and an active request. Today you'll build a deliberately misconfigured server in your lab and pull the zone from it.</p>
+
+<h3>Dangling records and subdomain takeover</h3>
+<pre><code>promo.example.com.  CNAME  example-promo.herokuapp.com.
+                           ^ app deleted, record forgotten</code></pre>
+<p>If anyone can now register <code>example-promo</code> on that platform, they serve their content on <code>promo.example.com</code>: phishing on a trusted domain, stealing cookies scoped to <code>.example.com</code> (Day 6), bypassing CORS or CSP allowlists. Telltale sign: the hostname resolves to a platform that answers with a "no such app/bucket" error page. The fix is boring: delete DNS records when you delete resources.</p>
+<div class="callout warn"><p>Demonstrating a takeover on a real program means claiming a resource on someone else's domain. Do it only where the program explicitly allows it, and follow its rules (many want a harmless proof page, nothing more).</p></div>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://crt.sh/" target="_blank" rel="noopener">crt.sh</a> <span class="muted">· certificate transparency search (use on your own domains)</span></li>
+<li><a href="https://github.com/EdOverflow/can-i-take-over-xyz" target="_blank" rel="noopener">can-i-take-over-xyz</a> <span class="muted">· which platforms are vulnerable to takeover and their fingerprints</span></li>
+<li><a href="https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/10-Test_for_Subdomain_Takeover" target="_blank" rel="noopener">OWASP WSTG: Test for subdomain takeover</a></li>
+<li><a href="https://www.cloudflare.com/learning/dns/dns-records/" target="_blank" rel="noopener">Cloudflare: DNS zone transfers</a> <span class="muted">· record types refresher</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d12-l1"> <span>Classify 10 recon actions</span></label>
+  <p class="target"><span class="pill">Target</span> paper</p>
+  <div class="lab-body"><p>For each, mark passive or active, and whether it's OK on (a) a random company, (b) an in-scope program asset, (c) your lab:</p>
+<ol><li>Searching crt.sh for their domain</li><li>Running ffuf on their site</li><li>Reading their public GitHub repos</li><li><code>dig axfr</code> against their name server</li><li>Opening their homepage in a browser</li><li>Brute-forcing subdomains with a 100k wordlist against their DNS</li><li>Reading Wayback snapshots</li><li>nmap on their mail server</li><li>Reading their security.txt</li><li>Fetching 5,000 archived URLs from their live site with a script</li></ol></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Ask: does my traffic reach a system they own or operate?</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Opening a homepage is normal use, but scripted mass-requesting isn't "normal use".</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: the passive/active test is "who receives my packets", and the authorization test is "is it in a scope I've read". Discuss your answers in the next Claude Code session.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d12-l2"> <span>Build a lab DNS server with a deliberately open zone</span></label>
+  <p class="target"><span class="pill">Target</span> a BIND container in Kali, bound to 127.0.0.1</p>
+  <div class="lab-body"><p>Create <code>~/lab-dns/</code> with two files. You write the zone yourself: include an A record, two CNAMEs (one pointing at a name that doesn't exist, which is your dangling record), an MX and a TXT.</p>
+<pre><code># ~/lab-dns/named.conf
+options { directory "/var/cache/bind"; recursion no; allow-transfer { any; }; };
+zone "lab.test" { type master; file "/etc/bind/db.lab.test"; };
+
+# ~/lab-dns/db.lab.test   (fill in the records yourself)
+$TTL 300
+@   IN SOA ns1.lab.test. admin.lab.test. ( 1 3600 600 86400 300 )
+@   IN NS  ns1.lab.test.
+ns1 IN A   127.0.0.1
+; your records here: www, api (CNAME), promo (CNAME to a missing target), mail (MX), a TXT</code></pre>
+<pre><code>docker run -d --name lab-dns -p 127.0.0.1:5353:53/udp -p 127.0.0.1:5353:53/tcp \
+  -v ~/lab-dns/named.conf:/etc/bind/named.conf:ro -v ~/lab-dns/db.lab.test:/etc/bind/db.lab.test:ro \
+  ubuntu/bind9
+dig @127.0.0.1 -p 5353 www.lab.test</code></pre></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>If the container exits, <code>docker logs lab-dns</code> shows the BIND parse error with a line number. Missing trailing dots on names are the usual cause.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Record syntax: <code>www IN A 10.0.0.5</code>, <code>api IN CNAME www</code>, <code>mail IN MX 10 www</code>, <code>@ IN TXT "v=spf1 -all"</code>.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: <code>allow-transfer { any; }</code> is the misconfiguration. Real servers restrict it to their secondaries' IPs.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d12-l3"> <span>Query the zone like an attacker</span></label>
+  <p class="target"><span class="pill">Target</span> your lab-dns container</p>
+  <div class="lab-body"><pre><code>dig @127.0.0.1 -p 5353 lab.test NS
+dig @127.0.0.1 -p 5353 lab.test MX
+dig @127.0.0.1 -p 5353 promo.lab.test
+dig @127.0.0.1 -p 5353 lab.test AXFR</code></pre>
+<p>What does AXFR give you that individual queries don't? How would you spot the dangling record if you only had the AXFR output? Then fix the config (<code>allow-transfer { none; };</code>), restart, and confirm AXFR is refused.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Look at the status line of the <code>promo</code> query and at what its CNAME target resolves to.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>After editing named.conf: <code>docker restart lab-dns</code>.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: for each CNAME, resolve the target. NXDOMAIN or a platform's "not found" page is the dangling signal.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d12-l4"> <span>Passive recon on your own assets</span></label>
+  <p class="target"><span class="pill">Target</span> domains and sites you own (e.g. your GitHub Pages sites); skip any you don't own</p>
+  <div class="lab-body"><p>Look up your own domain(s) on crt.sh, check <code>brgrkng.github.io</code> pages in the Wayback Machine, and dig your own records. If you don't own a custom domain, note what CT would show for one and why GitHub Pages' wildcard certificate hides individual names.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>On crt.sh, search <code>%.yourdomain.com</code>.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>On the Wayback Machine, use the URL list view ("URLs" tab) for a site prefix.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: everything you find is what an attacker would find about you. Note anything you'd want to clean up for the capstone.</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Is searching crt.sh for a company's domain active or passive, and why?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Passive: you query public CT logs, not the company's systems. (In this course you still only do it on your own domains.)</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What does a successful AXFR return, and why is allowing it to anyone a misconfiguration?</p>
+  <details><summary>Show answer</summary><div class="a"><p>The entire zone: every record and hostname. It should only be allowed to the zone's secondary servers; otherwise anyone can map your infrastructure in one request.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> <code>shop-old.example.com</code> CNAMEs to <code>exshop.azurewebsites.net</code>, which shows "404 Web Site not found". What does that suggest, and what may you do?</p>
+  <details><summary>Show answer</summary><div class="a"><p>A possibly dangling record and subdomain takeover. Check the program's scope and rules. Report it if in scope; only claim the resource if the program explicitly allows takeover proofs, and then harmlessly.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Why are subdomains often weaker than the main site?</p>
+  <details><summary>Show answer</summary><div class="a"><p>They're forgotten or low-priority: staging, old versions, internal tools, third-party services, often with old software, debug modes or default credentials.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> A program's rules say "no subdomain brute-forcing". How can you still find subdomains?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Passive sources: CT logs, archives, public DNS datasets, JS files and links from in-scope apps, the program's own docs. Then only test hosts that are in scope.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>Write one sentence on the passive/active line in your own words. Did AXFR or the dangling record surprise you?</p>
+  <pre class="log-tpl"><code>### Day 12 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-11.html">← Day 11: Burp in depth</a>
+  <a class="next" href="day-13.html">Day 13: Encoding, hashing and encryption →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

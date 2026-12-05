@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 3: Build the lab (Kali, host-only network, snapshots) · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="3">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 0 · Environment &amp; Foundations <span>/</span> Day 3</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 0 · Day 3 · 90–120 min</p>
+  <h1>Build the lab (Kali, host-only network, snapshots)</h1>
+  <p class="lede">Install a hypervisor, create an isolated host-only network, import the Kali attacker VM with the right adapters, and take your first snapshot. Then prove the isolation actually works.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="3">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 3</code><button class="copy" type="button" data-copy=".\course.ps1 start 3">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Explain NAT, bridged, host-only and internal network modes and which one each lab machine gets</li><li>Import and boot Kali with NAT + host-only adapters</li><li>Verify addressing and routes from inside the VM</li><li>Use snapshots as an undo button</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="3"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>Why a lab, and why isolation</h3>
+<p>You're about to run software that is <em>designed</em> to be broken: Metasploitable has backdoored services, Juice Shop and DVWA accept injected commands. Put one on your home network and anything else on that network (or anyone on a shared Wi-Fi) can break it too, and then use it as a foothold. Isolation means vulnerable machines can talk to your attacker box and nothing else.</p>
+
+<h3>Virtual network modes</h3>
+<table>
+<tr><th>Mode</th><th>Guest can reach</th><th>Can reach guest</th><th>Use for</th></tr>
+<tr><td>NAT</td><td>Internet (via host)</td><td>Nothing (without port forwards)</td><td>Kali adapter 1, for <code>apt update</code></td></tr>
+<tr><td>Bridged</td><td>Your whole LAN + internet</td><td>Anything on your LAN</td><td><strong>Never</strong> for this lab</td></tr>
+<tr><td>Host-only</td><td>Host + other VMs on that network</td><td>Host + those VMs</td><td>Kali adapter 2; targets' only adapter</td></tr>
+<tr><td>Internal</td><td>Other VMs on that network</td><td>Those VMs</td><td>Alternative if you want even the host excluded</td></tr>
+</table>
+<p>The lab design:</p>
+<pre><code>             Internet
+                 ^
+                 | NAT (outbound only)
+   +-------------+--------------+
+   |  Kali VM  (attacker)       |   Docker targets inside Kali,
+   |  eth0: NAT                 |   published on 127.0.0.1 only
+   |  eth1: host-only .56.x     |
+   +-------------+--------------+
+                 | host-only 192.168.56.0/24   (Windows host is .56.1)
+   +-------------+--------------+
+   |  Metasploitable  (target)  |   host-only ONLY: no NAT, no internet
+   +----------------------------+</code></pre>
+<p>Kali has NAT so it can update, which makes it the one machine with a foot in both worlds. That's fine because it isn't the vulnerable one. Targets get <strong>host-only only</strong>: even if compromised, they have no route out.</p>
+
+<h3>Hypervisor choice on your machine</h3>
+<p>VirtualBox 7 (free, open source) is the default here. On your PC, Hyper-V/VBS is already active (Day 1), so VirtualBox will run through the Windows Hypervisor Platform. Expect a "turtle" icon in the VM status bar and slower performance. That's normal. Only if it's unbearably slow do you consider turning off Memory Integrity or WSL, and that's a security trade-off we'd discuss first.</p>
+<p>Put VM files on <strong>F:</strong> (C: has under 50 GB free). In VirtualBox: <em>File → Preferences → General → Default Machine Folder</em> → <code>F:\VMs</code>.</p>
+
+<h3>Snapshots</h3>
+<p>A snapshot freezes disk (and optionally RAM) state. Take one named <code>clean-install</code> right after setup, then before every risky change: big updates, new tools, anything a lab tells you to break. Restoring takes seconds and is far cheaper than a reinstall. Snapshots are not backups, though: they live on the same disk.</p>
+
+<h3>Proving isolation</h3>
+<p>Isolation you haven't tested is a guess. From Kali you should see two interfaces: <code>eth0</code> on a 10.0.2.x NAT address with the default route, and <code>eth1</code> on 192.168.56.x. Tomorrow, once Metasploitable exists, you'll prove it can reach Kali but not the internet or your LAN.</p>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://www.kali.org/docs/virtualization/import-premade-virtualbox/" target="_blank" rel="noopener">Kali: VirtualBox guest import</a> <span class="muted">· official steps for the prebuilt image</span></li>
+<li><a href="https://www.virtualbox.org/manual/topics/networkingdetails.html" target="_blank" rel="noopener">VirtualBox manual: Virtual networking</a> <span class="muted">· every network mode in detail</span></li>
+<li><a href="../setup.html" target="_blank" rel="noopener">White Knight lab setup guide</a> <span class="muted">· the exact click-path you'll rebuild from</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d3-l1"> <span>Install VirtualBox and set the VM folder</span></label>
+  <p class="target"><span class="pill">Target</span> your Windows host</p>
+  <div class="lab-body"><p>Install VirtualBox 7 (<code>winget install Oracle.VirtualBox</code>, approve the UAC prompt) and set the default machine folder to <code>F:\VMs</code>. Skip the Extension Pack: you don't need it and it has a separate licence.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Preferences live under File in the VirtualBox Manager.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If the install warns about network interfaces resetting briefly, that's expected. It's adding the host-only adapter driver.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: keep VMs on the drive with space. A Kali disk grows to 20–80 GB.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d3-l2"> <span>Create the host-only network</span></label>
+  <p class="target"><span class="pill">Target</span> VirtualBox Network Manager</p>
+  <div class="lab-body"><p><em>File → Tools → Network Manager → Host-only Networks</em>. Make sure one exists with IPv4 <code>192.168.56.1/24</code> and DHCP enabled. Then in PowerShell find the host side of it:</p>
+<pre><code>Get-NetIPAddress -AddressFamily IPv4 | Where-Object IPAddress -like '192.168.56.*'</code></pre></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>VirtualBox may already have created one during install. Check before making a second.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>The DHCP server tab shows the address range VMs will get (often .100 to .254, or .101 upward).</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: the host gets .1 on this network, which is why the host can reach targets but your other LAN devices can't. There's no router between them.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d3-l3"> <span>Import Kali with two adapters</span></label>
+  <p class="target"><span class="pill">Target</span> the Kali VirtualBox image from Day 1's download</p>
+  <div class="lab-body"><ol><li>Verify the download hash: <code>Get-FileHash F:\VMs\downloads\kali-*.7z -Algorithm SHA256</code> and compare with kali.org.</li>
+<li>Extract it (7-Zip or Windows 11's built-in extractor) and add the <code>.vbox</code> file (<em>Machine → Add</em>).</li>
+<li>Settings: RAM 4096 MB, 2 CPUs. Network: <strong>Adapter 1 = NAT</strong>, <strong>Adapter 2 = Host-only Adapter</strong> (the network from the previous task).</li>
+<li>Boot, log in (default <code>kali</code>/<code>kali</code>), and immediately run <code>passwd</code>.</li></ol></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Check both adapters are ticked "Enable Network Adapter". Adapter 2 is off by default.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If the VM won't start with a VT-x/AMD-V error, revisit Day 1. With Hyper-V active VirtualBox should still start, just slowly.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: NAT on adapter 1 gives the default route for updates; host-only on adapter 2 is the lab network.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d3-l4"> <span>Verify networking from inside Kali, update, snapshot</span></label>
+  <p class="target"><span class="pill">Target</span> your Kali VM</p>
+  <div class="lab-body"><pre><code>ip -br a          # which interfaces, which addresses?
+ip route          # where does the default route go?
+ping -c 3 192.168.56.1     # the Windows host on host-only
+ping -c 3 kali.org         # internet via NAT
+sudo apt update && sudo apt full-upgrade -y</code></pre>
+<p>Write down Kali's host-only address. Shut down and take a snapshot named <code>clean-install</code>.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>If eth1 has no address, the host-only DHCP server may be off. Run <code>sudo dhclient eth1</code> or check the Network Manager.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>The default route should point out of eth0 (NAT). If it goes via eth1, the internet won't work.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: <code>ip -br a</code> + <code>ip route</code> is the two-command health check you'll repeat whenever networking looks odd. If the Windows host doesn't answer pings, it's Windows Firewall blocking ICMP, which is normal.</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Why does Metasploitable get host-only only, while Kali gets NAT + host-only?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Metasploitable is the vulnerable machine: if compromised it must have no route out (no internet, no LAN). Kali needs updates and tools, and isn't intentionally vulnerable.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What would go wrong if Metasploitable were bridged to your Wi-Fi?</p>
+  <details><summary>Show answer</summary><div class="a"><p>It would appear as a device on your LAN. Anyone on the network (or malware on another device) could exploit its backdoors and pivot from it to your other devices.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> <code>ip route</code> in Kali shows the default route via eth1 (host-only) and apt fails. What's happening and what do you check?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Traffic for the internet is sent to the host-only network, which has no gateway out. Check adapter order (NAT should be adapter 1/eth0) and that the NAT adapter is enabled and has a 10.0.2.x address.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Your Windows host is on the host-only network at .56.1. Is that a hole in isolation?</p>
+  <details><summary>Show answer</summary><div class="a"><p>No, it's by design: the host is the trusted boundary and needs it to manage VMs. Other LAN devices still can't reach 192.168.56.x because nothing routes to it. Keep Windows Firewall on.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What's a snapshot good for, and what isn't it?</p>
+  <details><summary>Show answer</summary><div class="a"><p>A fast rollback point before risky changes. It isn't a backup: it lives on the same disk and dies with it.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>What does your lab look like now (adapters, IPs)? Anything that didn't work first time and how you fixed it?</p>
+  <pre class="log-tpl"><code>### Day 3 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-02.html">← Day 2: Linux survival (Bandit 0–10)</a>
+  <a class="next" href="day-04.html">Day 4: Targets + rebuild drill →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

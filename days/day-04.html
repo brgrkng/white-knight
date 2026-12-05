@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 4: Targets + rebuild drill · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="4">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 0 · Environment &amp; Foundations <span>/</span> Day 4</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 0 · Day 4 · 90–120 min</p>
+  <h1>Targets + rebuild drill</h1>
+  <p class="lede">Install Docker inside Kali, run Juice Shop and DVWA bound to localhost, bring up Metasploitable on host-only, prove what can and can't reach what, and then tear one target down and rebuild it from your own notes.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="4">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 4</code><button class="copy" type="button" data-copy=".\course.ps1 start 4">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Explain images, containers and port publishing, and why the bind address matters</li><li>Run Juice Shop and DVWA on 127.0.0.1 only and prove it</li><li>Bring up Metasploitable on host-only and confirm it has no internet</li><li>Rebuild a target from your own notes without looking anything up</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="4"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>Docker in 5 minutes</h3>
+<p>An <strong>image</strong> is a recipe-plus-filesystem; a <strong>container</strong> is that image running. <code>docker run</code> pulls an image if needed and starts a container. Containers share Kali's kernel, so they start in seconds and use little RAM, which is why web targets run as containers while Metasploitable (a whole old OS) is a VM.</p>
+<pre><code>docker ps -a              # containers (running and stopped)
+docker images             # downloaded images
+docker logs -f NAME       # follow a container's output
+docker stop NAME; docker rm NAME   # stop and delete (the image stays)
+docker exec -it NAME sh   # shell inside a running container</code></pre>
+
+<h3>The bind address is the whole game</h3>
+<p><code>-p HOSTPORT:CONTAINERPORT</code> publishes a container port. What people miss is the optional IP in front:</p>
+<table>
+<tr><th>Flag</th><th>Listens on</th><th>Reachable from</th></tr>
+<tr><td><code>-p 127.0.0.1:3000:3000</code></td><td>Kali's loopback</td><td>Only Kali itself</td></tr>
+<tr><td><code>-p 3000:3000</code></td><td><code>0.0.0.0</code>: every interface</td><td>Anything that can reach Kali, including the host-only network and potentially NAT port-forwards</td></tr>
+</table>
+<div class="callout warn"><p><strong>Docker bypasses ufw.</strong> Docker inserts its own iptables rules (the DOCKER chains) that are evaluated before ufw's. A plain <code>-p 3000:3000</code> stays reachable even with <code>ufw deny 3000</code>. The only reliable control is the bind address. This is a real-world misconfiguration too: plenty of "firewalled" production databases were exposed exactly this way.</p></div>
+
+<h3>Your targets</h3>
+<table>
+<tr><th>Target</th><th>Runs as</th><th>Address</th><th>Login</th></tr>
+<tr><td>OWASP Juice Shop</td><td>Docker in Kali</td><td><code>http://127.0.0.1:3000</code></td><td>register any account</td></tr>
+<tr><td>DVWA</td><td>Docker in Kali</td><td><code>http://127.0.0.1:4280</code></td><td><code>admin</code> / <code>password</code>, then Create/Reset Database</td></tr>
+<tr><td>Metasploitable 2</td><td>VM, host-only only</td><td><code>192.168.56.x</code> (DHCP)</td><td><code>msfadmin</code> / <code>msfadmin</code></td></tr>
+</table>
+<p>DVWA uses port 4280, not 8080, because Burp Suite (Day 6) listens on 127.0.0.1:8080.</p>
+
+<h3>The reachability matrix</h3>
+<p>"Isolated" should be a table of tests you ran, not a feeling:</p>
+<table>
+<tr><th>From → To</th><th>Expected</th></tr>
+<tr><td>Kali → Juice Shop/DVWA (127.0.0.1)</td><td>✅ works</td></tr>
+<tr><td>Windows host → Kali:3000</td><td>❌ refused (bound to Kali's loopback)</td></tr>
+<tr><td>Kali → Metasploitable (host-only)</td><td>✅ works</td></tr>
+<tr><td>Metasploitable → internet</td><td>❌ no route</td></tr>
+<tr><td>Phone on your Wi-Fi → 192.168.56.x</td><td>❌ no route</td></tr>
+</table>
+
+<h3>The rebuild drill</h3>
+<p>You'll rebuild this lab in the Phase 0 project and whenever something breaks. If your notes can't rebuild it, they're not notes yet. Today you'll delete a target and redeploy it using <em>only</em> what you wrote down.</p>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://www.kali.org/docs/containers/installing-docker-on-kali/" target="_blank" rel="noopener">Kali docs: Installing Docker on Kali</a> <span class="muted">· official</span></li>
+<li><a href="https://docs.docker.com/engine/network/port-publishing/" target="_blank" rel="noopener">Docker docs: Published ports</a> <span class="muted">· read the "bind to localhost" part</span></li>
+<li><a href="https://docs.docker.com/engine/network/packet-filtering-firewalls/" target="_blank" rel="noopener">Docker docs: Docker with ufw / iptables</a> <span class="muted">· why ufw doesn't protect published ports</span></li>
+<li><a href="https://pwning.owasp-juice.shop/" target="_blank" rel="noopener">Pwning OWASP Juice Shop (free book)</a> <span class="muted">· the official companion; avoid the solutions appendix</span></li>
+<li><a href="https://docs.rapid7.com/metasploit/metasploitable-2-exploitability-guide/" target="_blank" rel="noopener">Metasploitable 2 exploitability guide</a> <span class="muted">· for later: Phase 4. Don't read ahead yet</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d4-l1"> <span>Install Docker in Kali</span></label>
+  <p class="target"><span class="pill">Target</span> your Kali VM (snapshot first)</p>
+  <div class="lab-body"><pre><code>sudo apt update
+sudo apt install -y docker.io
+sudo systemctl enable docker --now
+sudo usermod -aG docker $USER     # then log out and back in
+docker run --rm hello-world</code></pre></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>"permission denied ... docker.sock" means your group change hasn't applied yet. Log out and in (or reboot).</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>On Kali the package is <code>docker.io</code>, not <code>docker</code> (that's an unrelated tray app).</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: membership in the <code>docker</code> group is effectively root, because you can mount the host filesystem into a container. Remember this for privilege escalation in Phase 4.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d4-l2"> <span>Run Juice Shop and DVWA on localhost and prove the binding</span></label>
+  <p class="target"><span class="pill">Target</span> Docker in Kali</p>
+  <div class="lab-body"><pre><code>docker run -d --name juice-shop --restart unless-stopped -p 127.0.0.1:3000:3000 bkimminich/juice-shop
+docker run -d --name dvwa --restart unless-stopped -p 127.0.0.1:4280:80 vulnerables/web-dvwa
+docker ps
+ss -tlnp | grep -E ':3000|:4280'</code></pre>
+<p>Open both in Kali's Firefox. In DVWA log in, click <em>Create / Reset Database</em>, log in again. Then explain exactly what the <code>ss</code> output proves.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Look at the "Local Address" column. What IP is in front of the port?</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Juice Shop takes 20–60 s to start. <code>docker logs -f juice-shop</code> shows when it's listening.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: <code>127.0.0.1:3000</code> in <code>ss</code> = loopback only. If you ever see <code>0.0.0.0:3000</code> or <code>*:3000</code>, stop and fix it.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d4-l3"> <span>Bring up Metasploitable on host-only</span></label>
+  <p class="target"><span class="pill">Target</span> the Metasploitable 2 zip from Day 1</p>
+  <div class="lab-body"><ol><li>Unzip to <code>F:\VMs\Metasploitable2</code>.</li>
+<li>New VM: type Linux, version Ubuntu (32-bit), 1024 MB RAM, "Use an existing virtual hard disk" → <code>Metasploitable.vmdk</code>.</li>
+<li>Network: Adapter 1 = <strong>Host-only Adapter</strong>. No other adapters.</li>
+<li>Boot, log in <code>msfadmin</code>/<code>msfadmin</code>, run <code>ifconfig</code> to get its IP.</li>
+<li>Snapshot it as <code>clean</code>.</li></ol></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Metasploitable ships as a VMware disk; VirtualBox reads <code>.vmdk</code> directly. You only create the VM wrapper.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If it gets no IP, check the host-only network's DHCP server is enabled, then <code>sudo dhclient eth0</code> inside it.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: one adapter, host-only. Double-check in Settings → Network that adapters 2–4 are disabled.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d4-l4"> <span>Fill in the reachability matrix</span></label>
+  <p class="target"><span class="pill">Target</span> Kali, Metasploitable, Windows host</p>
+  <div class="lab-body"><p>Run each test and record pass/fail with the command you used:</p>
+<pre><code># Kali -> Metasploitable
+ping -c 2 192.168.56.X
+# Metasploitable -> internet (should FAIL)
+ping -c 2 8.8.8.8
+# Windows host -> Kali's Juice Shop (should FAIL: refused or timeout)
+Test-NetConnection 192.168.56.K -Port 3000</code></pre>
+<p>If any expected-fail succeeds, stop and fix it before going further.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Use Kali's host-only address for the Windows test, not 127.0.0.1. 127.0.0.1 on Windows is Windows itself.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>"Network is unreachable" on Metasploitable is the good answer: no default route at all.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: test the negative cases, not just the positive. Isolation is defined by what fails.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d4-l5"> <span>Rebuild drill</span></label>
+  <p class="target"><span class="pill">Target</span> DVWA container</p>
+  <div class="lab-body"><p>Write your own 5-line rebuild note for DVWA in <code>notes/lab.md</code> (in the repo, public is fine). Then destroy it and rebuild from the note alone:</p>
+<pre><code>docker rm -f dvwa</code></pre>
+<p>Didn't work first time? Fix the note, not just the container.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>A good note has: the exact run command, the URL, the login, and the one-time setup click.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If you had to look anything up, that thing was missing from the note.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: notes as runbooks. You're practising the habit you'll use for every report's "steps to reproduce".</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What is the difference between <code>-p 3000:3000</code> and <code>-p 127.0.0.1:3000:3000</code>?</p>
+  <details><summary>Show answer</summary><div class="a"><p>The first listens on all interfaces (0.0.0.0) and is reachable from any network Kali is on. The second listens on loopback only, so only Kali itself can connect.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> You ran Juice Shop with <code>-p 3000:3000</code>, then <code>sudo ufw deny 3000</code>. Is it safe now?</p>
+  <details><summary>Show answer</summary><div class="a"><p>No. Docker's iptables rules are evaluated before ufw's, so the port stays reachable. Recreate the container bound to 127.0.0.1.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Why is Metasploitable a VM but Juice Shop a container?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Metasploitable is a whole old OS with many network services, and you attack the OS itself. A container shares Kali's kernel, and Juice Shop is just one app. Containers are lighter for app targets.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> Metasploitable can ping 8.8.8.8. What's wrong and how do you fix it?</p>
+  <details><summary>Show answer</summary><div class="a"><p>It has a route out: likely a NAT or bridged adapter is enabled. Power off, set only Adapter 1 = host-only, disable others, boot, retest.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Why is being in the <code>docker</code> group equivalent to root?</p>
+  <details><summary>Show answer</summary><div class="a"><p>You can start a container that mounts the host's <code>/</code> (e.g. <code>-v /:/host</code>) and run as root inside it, giving full read/write to the host filesystem.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>Paste your reachability matrix results (pass/fail). Did the rebuild drill work from your note on the first try?</p>
+  <pre class="log-tpl"><code>### Day 4 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-03.html">← Day 3: Build the lab (Kali, host-only network, snapshots)</a>
+  <a class="next" href="day-05.html">Day 5: Networking refresh + nmap basics →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

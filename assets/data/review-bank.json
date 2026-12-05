@@ -1,0 +1,985 @@
+[
+ {
+  "day": 0,
+  "phase": -1,
+  "q": "TCP vs UDP: which one guarantees ordered delivery, and what does it cost?",
+  "a": "<p>TCP. It numbers bytes, acknowledges them and retransmits losses, which costs a handshake, more header overhead and head-of-line blocking. UDP just sends datagrams: no ordering, no retransmission, lower latency (DNS, games, video, QUIC).</p>",
+  "tags": [
+   "tcp"
+  ]
+ },
+ {
+  "day": 0,
+  "phase": -1,
+  "q": "What does DNS turn into what, and which transport/port does a normal lookup use?",
+  "a": "<p>Names into records (an A record gives an IPv4 address, AAAA an IPv6 address, and so on). Normal lookups use UDP port 53, falling back to TCP 53 for large responses and zone transfers.</p>",
+  "tags": [
+   "dns"
+  ]
+ },
+ {
+  "day": 0,
+  "phase": -1,
+  "q": "In a web backend you built: where was the session state actually stored, and what did the browser hold?",
+  "a": "<p>Typical answer: the server stored session data (memory, DB, Redis) keyed by a random session ID; the browser only held that ID in a cookie. With JWTs it is the reverse: the token itself carries the claims, signed by the server.</p>",
+  "tags": [
+   "http",
+   "cookies"
+  ]
+ },
+ {
+  "day": 0,
+  "phase": -1,
+  "q": "Name the HTTP methods you used in your APIs and which ones are supposed to be safe (no side effects).",
+  "a": "<p>GET, POST, PUT, PATCH, DELETE (plus HEAD/OPTIONS). GET, HEAD and OPTIONS are \"safe\" by convention. Convention is not enforcement: a GET that deletes something is a real bug class.</p>",
+  "tags": [
+   "http"
+  ]
+ },
+ {
+  "day": 0,
+  "phase": -1,
+  "q": "What is a port, in one sentence?",
+  "a": "<p>A 16-bit number (0–65535) that tells the OS which process on a host should get a TCP or UDP segment; the IP address finds the host, the port finds the program.</p>",
+  "tags": [
+   "ports"
+  ]
+ },
+ {
+  "day": 0,
+  "phase": -1,
+  "q": "Why do apps hash passwords instead of encrypting them?",
+  "a": "<p>Hashing is one-way: the server only needs to check a guess, never to recover the original. Encryption is reversible, so anyone with the key gets every password. Good password hashes (bcrypt, scrypt, Argon2) are also deliberately slow and salted.</p>",
+  "tags": [
+   "hashing"
+  ]
+ },
+ {
+  "day": 0,
+  "phase": -1,
+  "q": "What is 192.168.1.0/24 shorthand for?",
+  "a": "<p>A network whose first 24 bits are fixed (192.168.1) and last 8 bits vary: addresses 192.168.1.0–192.168.1.255, i.e. 256 addresses, 254 usable hosts (.0 is the network, .255 broadcast).</p>",
+  "tags": [
+   "subnets"
+  ]
+ },
+ {
+  "day": 1,
+  "phase": 0,
+  "q": "Put these in order and say what each produces: exploitation, reporting, recon, post-exploitation, enumeration.",
+  "a": "<p>Recon (what exists) → enumeration (exactly what's exposed) → exploitation (confirmed vuln) → post-exploitation (impact) → reporting (fixable write-up).</p>",
+  "tags": [
+   "scope"
+  ]
+ },
+ {
+  "day": 1,
+  "phase": 0,
+  "q": "A login form leaks whether a username exists. Which word fits: vulnerability, exploit, threat or risk? And what would the exploit be?",
+  "a": "<p>It's a <strong>vulnerability</strong> (username enumeration). The exploit is scripting guesses to build a list of valid usernames, then password-spraying them. Risk depends on lockout and MFA.</p>",
+  "tags": []
+ },
+ {
+  "day": 1,
+  "phase": 0,
+  "q": "A program's scope lists <code>shop.example.com</code>. While testing it you see it calls <code>api.example.com</code>. What may you do with the API?",
+  "a": "<p>Only what the in-scope app does through normal use. You may not test <code>api.example.com</code> directly unless it is listed. Ask the program if you think it should be in scope.</p>",
+  "tags": [
+   "scope"
+  ]
+ },
+ {
+  "day": 1,
+  "phase": 0,
+  "q": "A friend says \"just nmap my company's website, I work there, it's fine.\" What do you do?",
+  "a": "<p>Decline. An employee usually can't authorize testing; you'd need written permission from someone with authority over those systems (security team or owner), with scope. Offer to scan your lab instead.</p>",
+  "tags": [
+   "scope"
+  ]
+ },
+ {
+  "day": 1,
+  "phase": 0,
+  "q": "Your PC shows <code>VirtualizationFirmwareEnabled = False</code> and <code>HypervisorPresent = True</code>. Is VT-x disabled?",
+  "a": "<p>No. Hyper-V is running and has claimed VT-x, hiding it from Windows (now a guest). VT-x is on. VirtualBox will run on top of Hyper-V, more slowly.</p>",
+  "tags": [
+   "virtualization"
+  ]
+ },
+ {
+  "day": 1,
+  "phase": 0,
+  "q": "What does a VDP give you that a random company with no policy doesn't?",
+  "a": "<p>Permission and safe harbour for good-faith research within its rules, plus a channel to report. Without a policy you have no authorization to test at all.</p>",
+  "tags": [
+   "scope"
+  ]
+ },
+ {
+  "day": 1,
+  "phase": 0,
+  "q": "What's the difference between recon and enumeration?",
+  "a": "<p>Recon gathers what exists (often passively: public info, docs, DNS). Enumeration actively interrogates the target for specifics: ports, versions, endpoints, users.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 2,
+  "phase": 0,
+  "q": "Translate <code>-rw-r-----</code> to octal and say who can read the file.",
+  "a": "<p><code>640</code>. Owner reads/writes, group reads, others nothing.</p>",
+  "tags": [
+   "permissions",
+   "linux"
+  ]
+ },
+ {
+  "day": 2,
+  "phase": 0,
+  "q": "Why does <code>cat -file</code> fail, and give two fixes.",
+  "a": "<p><code>cat</code> parses <code>-file</code> as options. Fix: <code>cat ./-file</code> or <code>cat -- -file</code> (<code>--</code> ends option parsing).</p>",
+  "tags": [
+   "linux"
+  ]
+ },
+ {
+  "day": 2,
+  "phase": 0,
+  "q": "What does <code>2&gt;/dev/null</code> do, and why is it nearly always on a <code>find /</code>?",
+  "a": "<p>Redirects stderr (fd 2) to the null device. <code>find /</code> prints thousands of \"Permission denied\" errors for dirs you can't read; this hides them so only results remain.</p>",
+  "tags": [
+   "linux"
+  ]
+ },
+ {
+  "day": 2,
+  "phase": 0,
+  "q": "You land on a box as a low-privilege user. Name three places or commands you'd check first, and why.",
+  "a": "<p>Examples: <code>sudo -l</code> (what can I run as root?); <code>find / -perm -4000 2&gt;/dev/null</code> (SUID binaries); <code>/etc/passwd</code> and home directories (users, readable keys or history); <code>/var/www</code> or config files in <code>/etc</code> (credentials). Phase 4 builds on exactly this.</p>",
+  "tags": [
+   "linux",
+   "permissions"
+  ]
+ },
+ {
+  "day": 2,
+  "phase": 0,
+  "q": "Is Base64 encryption? What's the security consequence?",
+  "a": "<p>No. It's a reversible encoding with no key. Anything \"protected\" by Base64 (tokens, passwords in configs, Basic Auth headers) is readable by anyone who sees it.</p>",
+  "tags": [
+   "encoding"
+  ]
+ },
+ {
+  "day": 2,
+  "phase": 0,
+  "q": "A log file has 50,000 lines. Write a pipeline giving the 5 most frequent values in its 3rd space-separated column.",
+  "a": "<pre><code>cut -d' ' -f3 file | sort | uniq -c | sort -rn | head -5</code></pre><p><code>uniq -c</code> needs sorted input; the second sort orders by count.</p>",
+  "tags": [
+   "linux"
+  ]
+ },
+ {
+  "day": 2,
+  "phase": 0,
+  "q": "What does the SUID bit do and why do attackers look for it?",
+  "a": "<p>A SUID program runs with its owner's privileges. If it's owned by root and can be abused to run commands or read files, you get root.</p>",
+  "tags": [
+   "permissions",
+   "linux"
+  ]
+ },
+ {
+  "day": 3,
+  "phase": 0,
+  "q": "Why does Metasploitable get host-only only, while Kali gets NAT + host-only?",
+  "a": "<p>Metasploitable is the vulnerable machine: if compromised it must have no route out (no internet, no LAN). Kali needs updates and tools, and isn't intentionally vulnerable.</p>",
+  "tags": [
+   "isolation",
+   "virtualization"
+  ]
+ },
+ {
+  "day": 3,
+  "phase": 0,
+  "q": "What would go wrong if Metasploitable were bridged to your Wi-Fi?",
+  "a": "<p>It would appear as a device on your LAN. Anyone on the network (or malware on another device) could exploit its backdoors and pivot from it to your other devices.</p>",
+  "tags": [
+   "isolation"
+  ]
+ },
+ {
+  "day": 3,
+  "phase": 0,
+  "q": "<code>ip route</code> in Kali shows the default route via eth1 (host-only) and apt fails. What's happening and what do you check?",
+  "a": "<p>Traffic for the internet is sent to the host-only network, which has no gateway out. Check adapter order (NAT should be adapter 1/eth0) and that the NAT adapter is enabled and has a 10.0.2.x address.</p>",
+  "tags": [
+   "virtualization"
+  ]
+ },
+ {
+  "day": 3,
+  "phase": 0,
+  "q": "Your Windows host is on the host-only network at .56.1. Is that a hole in isolation?",
+  "a": "<p>No, it's by design: the host is the trusted boundary and needs it to manage VMs. Other LAN devices still can't reach 192.168.56.x because nothing routes to it. Keep Windows Firewall on.</p>",
+  "tags": [
+   "isolation"
+  ]
+ },
+ {
+  "day": 3,
+  "phase": 0,
+  "q": "What's a snapshot good for, and what isn't it?",
+  "a": "<p>A fast rollback point before risky changes. It isn't a backup: it lives on the same disk and dies with it.</p>",
+  "tags": [
+   "virtualization"
+  ]
+ },
+ {
+  "day": 3,
+  "phase": 0,
+  "q": "Name the four VirtualBox network modes and the one you must never use for a vulnerable VM.",
+  "a": "<p>NAT, bridged, host-only, internal. Never bridged.</p>",
+  "tags": [
+   "isolation"
+  ]
+ },
+ {
+  "day": 4,
+  "phase": 0,
+  "q": "What is the difference between <code>-p 3000:3000</code> and <code>-p 127.0.0.1:3000:3000</code>?",
+  "a": "<p>The first listens on all interfaces (0.0.0.0) and is reachable from any network Kali is on. The second listens on loopback only, so only Kali itself can connect.</p>",
+  "tags": [
+   "docker",
+   "isolation"
+  ]
+ },
+ {
+  "day": 4,
+  "phase": 0,
+  "q": "You ran Juice Shop with <code>-p 3000:3000</code>, then <code>sudo ufw deny 3000</code>. Is it safe now?",
+  "a": "<p>No. Docker's iptables rules are evaluated before ufw's, so the port stays reachable. Recreate the container bound to 127.0.0.1.</p>",
+  "tags": [
+   "docker",
+   "isolation"
+  ]
+ },
+ {
+  "day": 4,
+  "phase": 0,
+  "q": "Why is Metasploitable a VM but Juice Shop a container?",
+  "a": "<p>Metasploitable is a whole old OS with many network services, and you attack the OS itself. A container shares Kali's kernel, and Juice Shop is just one app. Containers are lighter for app targets.</p>",
+  "tags": [
+   "docker",
+   "virtualization"
+  ]
+ },
+ {
+  "day": 4,
+  "phase": 0,
+  "q": "Metasploitable can ping 8.8.8.8. What's wrong and how do you fix it?",
+  "a": "<p>It has a route out: likely a NAT or bridged adapter is enabled. Power off, set only Adapter 1 = host-only, disable others, boot, retest.</p>",
+  "tags": [
+   "isolation"
+  ]
+ },
+ {
+  "day": 4,
+  "phase": 0,
+  "q": "Why is being in the <code>docker</code> group equivalent to root?",
+  "a": "<p>You can start a container that mounts the host's <code>/</code> (e.g. <code>-v /:/host</code>) and run as root inside it, giving full read/write to the host filesystem.</p>",
+  "tags": [
+   "docker",
+   "permissions"
+  ]
+ },
+ {
+  "day": 4,
+  "phase": 0,
+  "q": "What does <code>ss -tlnp</code> show and what do you look for when checking a lab target?",
+  "a": "<p>Listening TCP sockets with the owning process. Check the local address: 127.0.0.1 = loopback only; 0.0.0.0 or * = every interface.</p>",
+  "tags": [
+   "docker",
+   "isolation"
+  ]
+ },
+ {
+  "day": 5,
+  "phase": 0,
+  "q": "Give network, broadcast and host count for <code>10.1.1.100/27</code>.",
+  "a": "<p>/27 → block 32 in octet 4. 100 falls in 96–127. Network 10.1.1.96, broadcast 10.1.1.127, hosts .97–.126 = 30.</p>",
+  "tags": [
+   "subnets"
+  ]
+ },
+ {
+  "day": 5,
+  "phase": 0,
+  "q": "What does nmap conclude from SYN→RST, SYN→SYN-ACK, and SYN→(nothing)?",
+  "a": "<p>Closed; open; filtered (a firewall dropped it, or the host is down).</p>",
+  "tags": [
+   "tcp",
+   "ports"
+  ]
+ },
+ {
+  "day": 5,
+  "phase": 0,
+  "q": "nmap shows port 2222 open with service \"EtherNetIP-1?\". What next?",
+  "a": "<p>Don't trust the port-number guess. Run <code>-sV -p 2222</code>, or grab the banner manually with <code>nc 192.168.56.M 2222</code>. It's quite possibly SSH on a non-standard port.</p>",
+  "tags": [
+   "ports"
+  ]
+ },
+ {
+  "day": 5,
+  "phase": 0,
+  "q": "Name the services on 21, 22, 25, 53, 139/445, 3306, 3389.",
+  "a": "<p>FTP, SSH, SMTP, DNS, SMB, MySQL, RDP.</p>",
+  "tags": [
+   "ports"
+  ]
+ },
+ {
+  "day": 5,
+  "phase": 0,
+  "q": "Scope: <code>203.0.113.64/26</code>. A host at 203.0.113.130 looks interesting. In scope?",
+  "a": "<p>No. /26 = block 64: 64–127. .130 is in the next block (128–191). Out of scope.</p>",
+  "tags": [
+   "subnets",
+   "scope"
+  ]
+ },
+ {
+  "day": 5,
+  "phase": 0,
+  "q": "What does a CNAME record do, and what happens if it points at something that no longer exists?",
+  "a": "<p>It aliases one name to another. If the target is deleted (e.g. a cloud resource) but the CNAME stays, it's \"dangling\", and whoever claims that target name can serve content on your subdomain: subdomain takeover (Day 12).</p>",
+  "tags": [
+   "dns"
+  ]
+ },
+ {
+  "day": 5,
+  "phase": 0,
+  "q": "What's the block size for /21, and in which octet?",
+  "a": "<p>256 − 248 = 8, in the 3rd octet.</p>",
+  "tags": [
+   "subnets"
+  ]
+ },
+ {
+  "day": 5,
+  "phase": 0,
+  "q": "Why is a UDP scan slow and ambiguous?",
+  "a": "<p>No handshake: an open UDP port often sends nothing back, the same as a filtered one. nmap has to wait for timeouts and retry; only an ICMP \"port unreachable\" proves closed.</p>",
+  "tags": [
+   "ports",
+   "tcp"
+  ]
+ },
+ {
+  "day": 6,
+  "phase": 0,
+  "q": "What's the difference between 401 and 403?",
+  "a": "<p>401 = not authenticated (who are you?). 403 = authenticated but not allowed. Apps often misuse them, and a 403 confirms the resource exists.</p>",
+  "tags": [
+   "http"
+  ]
+ },
+ {
+  "day": 6,
+  "phase": 0,
+  "q": "Which cookie flag limits XSS session theft, which limits CSRF, and which limits network sniffing?",
+  "a": "<p>HttpOnly; SameSite; Secure.</p>",
+  "tags": [
+   "cookies",
+   "http"
+  ]
+ },
+ {
+  "day": 6,
+  "phase": 0,
+  "q": "A request carries <code>role=user</code> as a hidden form field. What do you try, and with which Burp tool?",
+  "a": "<p>Change it to <code>admin</code> (or similar) in Repeater or with Intercept, and see if the server trusts it. Client-side values are attacker-controlled. This is an access control test (Day 17).</p>",
+  "tags": [
+   "http",
+   "burp"
+  ]
+ },
+ {
+  "day": 6,
+  "phase": 0,
+  "q": "Why use a dedicated browser profile for Burp's CA?",
+  "a": "<p>Trusting a CA means anything signed by it is believed. Keep that trust (and the proxy setting) away from your everyday browsing, banking and so on.</p>",
+  "tags": [
+   "burp",
+   "tls"
+  ]
+ },
+ {
+  "day": 6,
+  "phase": 0,
+  "q": "You see <code>Set-Cookie: session=...; Domain=example.com</code> with no HttpOnly. What two risks do you write down?",
+  "a": "<p>JavaScript can read it, so any XSS steals the session. And it's sent to every subdomain, so any compromised or takeover-able subdomain receives it.</p>",
+  "tags": [
+   "cookies"
+  ]
+ },
+ {
+  "day": 6,
+  "phase": 0,
+  "q": "Why does Burp scope matter beyond tidiness?",
+  "a": "<p>It keeps tools and your attention on authorized hosts. Without it, active tools might send payloads to third-party domains the target page loads, which is out of scope.</p>",
+  "tags": [
+   "burp",
+   "scope"
+  ]
+ },
+ {
+  "day": 6,
+  "phase": 0,
+  "q": "Which redirect codes preserve the request method and body?",
+  "a": "<p>307 (temporary) and 308 (permanent). 301/302 often become GET.</p>",
+  "tags": [
+   "http"
+  ]
+ },
+ {
+  "day": 7,
+  "phase": 1,
+  "q": "A \"Delete\" button is hidden for non-admins in the UI. Is the delete function protected?",
+  "a": "<p>Unknown, and probably not: hiding is client-side. It's protected only if the server checks the role on the delete request itself. Test by sending the request as a normal user.</p>",
+  "tags": [
+   "http"
+  ]
+ },
+ {
+  "day": 7,
+  "phase": 1,
+  "q": "Why is logout harder with stateless JWTs than with server sessions?",
+  "a": "<p>The server keeps no state, so a stolen or \"logged-out\" token stays valid until it expires, unless the server keeps a denylist (which re-introduces state).</p>",
+  "tags": [
+   "cookies"
+  ]
+ },
+ {
+  "day": 7,
+  "phase": 1,
+  "q": "Are <code>https://a.example.com</code> and <code>https://example.com</code> the same origin? And <code>http://example.com</code> vs <code>https://example.com</code>?",
+  "a": "<p>No and no. Host differs in the first, scheme (and port) in the second.</p>",
+  "tags": [
+   "http"
+  ]
+ },
+ {
+  "day": 7,
+  "phase": 1,
+  "q": "An API returns <code>Access-Control-Allow-Origin</code> equal to whatever <code>Origin</code> you send, plus <code>Access-Control-Allow-Credentials: true</code>. Why care?",
+  "a": "<p>Any website can make a logged-in victim's browser call this API with cookies and <em>read</em> the response, stealing their data. Reflected origin + credentials is the classic CORS misconfig.</p>",
+  "tags": [
+   "http"
+  ]
+ },
+ {
+  "day": 7,
+  "phase": 1,
+  "q": "You decode a JWT and see <code>\"role\":\"customer\"</code>. What two things do you test?",
+  "a": "<p>(1) Change the role and re-sign it with \"none\" or no signature, and see if the server still accepts it (signature not verified). (2) Whether the server actually uses the role claim for authorization. Day 19 covers JWT attacks properly.</p>",
+  "tags": [
+   "encoding"
+  ]
+ },
+ {
+  "day": 7,
+  "phase": 1,
+  "q": "Name four trust boundaries in a typical web app and the bug class at each.",
+  "a": "<p>Browser→API (access control, injection), API→DB (SQLi), API→OS (command injection), API→outbound URL (SSRF), upload→filesystem (upload/path traversal).</p>",
+  "tags": [
+   "http"
+  ]
+ },
+ {
+  "day": 8,
+  "phase": 1,
+  "q": "Is robots.txt a security control?",
+  "a": "<p>No. It's a polite request to crawlers that anyone can read, and it often lists exactly the paths an owner considers sensitive.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 8,
+  "phase": 1,
+  "q": "Name four places that reveal the tech stack without any scanner.",
+  "a": "<p>Response headers (Server, X-Powered-By), cookie names, file paths and extensions, error pages and stack traces. Also page source (script names), favicons and titles.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 8,
+  "phase": 1,
+  "q": "You see <code>Server: Apache/2.2.8 (Ubuntu) DAV/2</code>. What do you write in your notes and what do you do next?",
+  "a": "<p>Record the exact version and modules. Next, check it corroborates elsewhere (error page, -sV), then later look up known CVEs for that version (Day 45). It's also an info-disclosure finding by itself (version banner).</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 8,
+  "phase": 1,
+  "q": "An HTML comment says <code>&lt;!-- old admin at /admin-v1 --&gt;</code>. What's your next request, and what are you looking for?",
+  "a": "<p>Request <code>/admin-v1</code> (and variants) unauthenticated and as a low-privilege user. Look for missing access control, old vulnerable code, or default credentials. Old features are often forgotten by whoever maintains access checks.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 8,
+  "phase": 1,
+  "q": "Why deliberately cause errors during recon?",
+  "a": "<p>Error handlers are often the least-reviewed code. Verbose errors leak frameworks, versions, file paths, queries and sometimes data.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 8,
+  "phase": 1,
+  "q": "What sections belong in a per-target recon file?",
+  "a": "<p>Tech stack, features, endpoints, interesting files, leaks, ideas to test (plus scope at the top).</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 9,
+  "phase": 1,
+  "q": "Why do API paths survive minification?",
+  "a": "<p>Minifiers rename variables and strip whitespace but can't change string literals or object keys the code depends on. URLs are strings.</p>",
+  "tags": [
+   "js-recon"
+  ]
+ },
+ {
+  "day": 9,
+  "phase": 1,
+  "q": "What does a production source map give an attacker?",
+  "a": "<p>The original, readable source: file structure, comments, real names, sometimes secrets and internal URLs. It's an information-disclosure finding.</p>",
+  "tags": [
+   "js-recon"
+  ]
+ },
+ {
+  "day": 9,
+  "phase": 1,
+  "q": "The router has <code>{path: \"admin\", canActivate: [AdminGuard]}</code>. A normal user is redirected away. Is the admin area secure?",
+  "a": "<p>Not proven. The guard is client-side. Find the API calls the admin page makes and send them yourself as a normal user. Only the server's answer matters.</p>",
+  "tags": [
+   "js-recon"
+  ]
+ },
+ {
+  "day": 9,
+  "phase": 1,
+  "q": "You find <code>/api/v1/users/export</code> in JS but never see it in Burp history. What do you do with it?",
+  "a": "<p>Add it to the inventory as \"not in UI\", high priority. Work out its method and parameters from the surrounding code, then request it unauthenticated and as a normal user, and record responses.</p>",
+  "tags": [
+   "js-recon",
+   "recon"
+  ]
+ },
+ {
+  "day": 9,
+  "phase": 1,
+  "q": "Name five search terms worth trying in a JS bundle.",
+  "a": "<p>For example <code>/api/</code>, <code>/rest/</code>, <code>admin</code>, <code>token</code>, <code>secret</code>, <code>key</code>, <code>debug</code>, <code>path:</code>, <code>fetch(</code>, <code>.post(</code>.</p>",
+  "tags": [
+   "js-recon"
+  ]
+ },
+ {
+  "day": 9,
+  "phase": 1,
+  "q": "Where do you look in DevTools to search across every loaded script at once?",
+  "a": "<p>Sources/Debugger panel, global search (Ctrl+Shift+F).</p>",
+  "tags": [
+   "js-recon"
+  ]
+ },
+ {
+  "day": 10,
+  "phase": 1,
+  "q": "Why does unfiltered ffuf against Juice Shop report thousands of hits?",
+  "a": "<p>It's an SPA with a catch-all route: unknown paths return 200 with the same index.html. Filter by response size (or words or lines).</p>",
+  "tags": [
+   "fuzzing"
+  ]
+ },
+ {
+  "day": 10,
+  "phase": 1,
+  "q": "Why include 403 in matched status codes?",
+  "a": "<p>403 means the path exists but access is denied. It's worth noting, testing with other methods or headers, and checking for bypasses (Day 17).</p>",
+  "tags": [
+   "fuzzing",
+   "http"
+  ]
+ },
+ {
+  "day": 10,
+  "phase": 1,
+  "q": "A program allows max 5 req/s. Your list has 30,000 words and you want 3 extensions. How long, and how do you configure ffuf?",
+  "a": "<p>30,000 × 4 = 120,000 requests ÷ 5 = 24,000 s ≈ 6.7 hours. Use <code>-rate 5</code>, and probably a smaller, stack-specific list.</p>",
+  "tags": [
+   "fuzzing",
+   "scope"
+  ]
+ },
+ {
+  "day": 10,
+  "phase": 1,
+  "q": "ffuf finds <code>/backup</code> (301) on a PHP site. What do you run next?",
+  "a": "<p>Fuzz inside it: <code>-u http://T/backup/FUZZ</code> with extensions like <code>.bak,.zip,.tar.gz,.sql,.old,.php~</code>, and check for a directory listing by browsing it.</p>",
+  "tags": [
+   "fuzzing"
+  ]
+ },
+ {
+  "day": 10,
+  "phase": 1,
+  "q": "ffuf vs Gobuster: when would you pick ffuf?",
+  "a": "<p>When you need FUZZ somewhere other than the path (parameters, headers, body), finer filtering, or multiple wordlists. Gobuster is fine for simple dir and DNS runs.</p>",
+  "tags": [
+   "fuzzing"
+  ]
+ },
+ {
+  "day": 10,
+  "phase": 1,
+  "q": "What's the first thing you do before fuzzing a new app?",
+  "a": "<p>Calibrate: request a couple of fake paths and note status, size, words and lines, so you know what \"not found\" looks like.</p>",
+  "tags": [
+   "fuzzing"
+  ]
+ },
+ {
+  "day": 11,
+  "phase": 1,
+  "q": "You have 100 usernames and 100 passwords. How many requests do pitchfork and cluster bomb send?",
+  "a": "<p>Pitchfork: 100 (paired). Cluster bomb: 10,000 (every combination).</p>",
+  "tags": [
+   "burp"
+  ]
+ },
+ {
+  "day": 11,
+  "phase": 1,
+  "q": "What do grey entries in Burp's site map mean?",
+  "a": "<p>Burp saw them referenced (links, scripts) but they haven't been requested yet. They're unexplored leads.</p>",
+  "tags": [
+   "burp"
+  ]
+ },
+ {
+  "day": 11,
+  "phase": 1,
+  "q": "Intruder over IDs 1–500: every response is 200 and the same length, except ID 137, which is 200 but 3x longer. What next?",
+  "a": "<p>Open 137 in Repeater and read it. It may be a different object type, an admin record, or someone else's data. Check whether you should be able to see it (authorization).</p>",
+  "tags": [
+   "burp"
+  ]
+ },
+ {
+  "day": 11,
+  "phase": 1,
+  "q": "Valid and invalid usernames give identical bodies and status. Is the login safe from enumeration?",
+  "a": "<p>Not necessarily. Check headers, cookies, redirects, and response time: valid users may trigger a slow password hash, so they take measurably longer.</p>",
+  "tags": [
+   "burp",
+   "http"
+  ]
+ },
+ {
+  "day": 11,
+  "phase": 1,
+  "q": "When should you reach for Repeater rather than Intruder?",
+  "a": "<p>Repeater for understanding: crafting and varying one request by hand. Intruder only once you know what to vary and what a \"hit\" looks like.</p>",
+  "tags": [
+   "burp"
+  ]
+ },
+ {
+  "day": 11,
+  "phase": 1,
+  "q": "Which Intruder attack type puts the same payload in every position at once?",
+  "a": "<p>Battering ram.</p>",
+  "tags": [
+   "burp"
+  ]
+ },
+ {
+  "day": 12,
+  "phase": 1,
+  "q": "Is searching crt.sh for a company's domain active or passive, and why?",
+  "a": "<p>Passive: you query public CT logs, not the company's systems. (In this course you still only do it on your own domains.)</p>",
+  "tags": [
+   "recon",
+   "scope"
+  ]
+ },
+ {
+  "day": 12,
+  "phase": 1,
+  "q": "What does a successful AXFR return, and why is allowing it to anyone a misconfiguration?",
+  "a": "<p>The entire zone: every record and hostname. It should only be allowed to the zone's secondary servers; otherwise anyone can map your infrastructure in one request.</p>",
+  "tags": [
+   "dns"
+  ]
+ },
+ {
+  "day": 12,
+  "phase": 1,
+  "q": "<code>shop-old.example.com</code> CNAMEs to <code>exshop.azurewebsites.net</code>, which shows \"404 Web Site not found\". What does that suggest, and what may you do?",
+  "a": "<p>A possibly dangling record and subdomain takeover. Check the program's scope and rules. Report it if in scope; only claim the resource if the program explicitly allows takeover proofs, and then harmlessly.</p>",
+  "tags": [
+   "dns",
+   "scope"
+  ]
+ },
+ {
+  "day": 12,
+  "phase": 1,
+  "q": "Why are subdomains often weaker than the main site?",
+  "a": "<p>They're forgotten or low-priority: staging, old versions, internal tools, third-party services, often with old software, debug modes or default credentials.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 12,
+  "phase": 1,
+  "q": "A program's rules say \"no subdomain brute-forcing\". How can you still find subdomains?",
+  "a": "<p>Passive sources: CT logs, archives, public DNS datasets, JS files and links from in-scope apps, the program's own docs. Then only test hosts that are in scope.</p>",
+  "tags": [
+   "recon",
+   "scope"
+  ]
+ },
+ {
+  "day": 12,
+  "phase": 1,
+  "q": "Give two impacts of a subdomain takeover.",
+  "a": "<p>Phishing or malicious content on a trusted domain; stealing cookies scoped to the parent domain; bypassing CORS or CSP allowlists that trust subdomains.</p>",
+  "tags": [
+   "dns"
+  ]
+ },
+ {
+  "day": 13,
+  "phase": 1,
+  "q": "A config file has <code>password: c2VjcmV0MTIz</code> and a developer calls it \"encrypted\". Respond.",
+  "a": "<p>It's Base64 (decodes to \"secret123\"). Encoding isn't encryption: no key, anyone can reverse it. It's a plaintext credential exposure.</p>",
+  "tags": [
+   "encoding"
+  ]
+ },
+ {
+  "day": 13,
+  "phase": 1,
+  "q": "Why are salts stored in the clear, and what do they actually defeat?",
+  "a": "<p>They don't need to be secret: they make each hash unique, defeating precomputed (rainbow) tables and preventing one crack from revealing everyone with the same password. Slowness (bcrypt or Argon2) is what defeats brute force.</p>",
+  "tags": [
+   "hashing"
+  ]
+ },
+ {
+  "day": 13,
+  "phase": 1,
+  "q": "A WAF blocks requests containing <code>&lt;script&gt;</code>. The app URL-decodes parameters twice. What might you try?",
+  "a": "<p>Double encoding: <code>%253Cscript%253E</code>. The WAF decodes once, sees <code>%3Cscript%3E</code> (no match), and the app decodes again to <code>&lt;script&gt;</code>. Lab only.</p>",
+  "tags": [
+   "encoding"
+  ]
+ },
+ {
+  "day": 13,
+  "phase": 1,
+  "q": "Identify by format: a 40-hex-char string; <code>$2y$10$...</code>; <code>eyJ...</code>.",
+  "a": "<p>SHA-1 (likely); bcrypt; Base64url JSON (very likely a JWT part).</p>",
+  "tags": [
+   "hashing",
+   "encoding"
+  ]
+ },
+ {
+  "day": 13,
+  "phase": 1,
+  "q": "A site uses HTTPS everywhere. A colleague says that means it's secure against SQL injection. What do you say?",
+  "a": "<p>TLS protects data in transit (confidentiality, integrity, server authentication). It does nothing about how the app handles input. SQLi travels inside the encrypted tunnel just fine.</p>",
+  "tags": [
+   "tls"
+  ]
+ },
+ {
+  "day": 13,
+  "phase": 1,
+  "q": "What does HMAC add over a plain hash?",
+  "a": "<p>A secret key. Only someone with the key can produce a valid MAC, so it proves integrity and authenticity, not just integrity.</p>",
+  "tags": [
+   "hashing"
+  ]
+ },
+ {
+  "day": 13,
+  "phase": 1,
+  "q": "What do the hex lengths 32, 40 and 64 usually indicate?",
+  "a": "<p>MD5, SHA-1, SHA-256.</p>",
+  "tags": [
+   "hashing"
+  ]
+ },
+ {
+  "day": 14,
+  "phase": 1,
+  "q": "Why should every checklist step name an artifact?",
+  "a": "<p>So \"done\" is checkable and repeatable, and the output feeds the next step (inventory → test list → findings).</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 14,
+  "phase": 1,
+  "q": "What's the final output of recon, and why that rather than raw data?",
+  "a": "<p>A prioritised test list (which endpoints, which bug classes, in what order). Raw data doesn't tell you what to do next.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 14,
+  "phase": 1,
+  "q": "Your checklist worked well on Juice Shop but half of it didn't apply to DVWA. Is the checklist bad?",
+  "a": "<p>No, it needs branches: SPA + JSON API vs server-rendered pages, auth via token vs session cookie. Add if/then sections instead of deleting steps.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 14,
+  "phase": 1,
+  "q": "Mid-recon on a real program you find a host that isn't in scope but looks very vulnerable. What does your checklist say?",
+  "a": "<p>Record it as out of scope, don't test it. Optionally ask the program whether it's in scope. Never \"just check quickly\". The scope section is step 0 for this reason.</p>",
+  "tags": [
+   "scope",
+   "recon"
+  ]
+ },
+ {
+  "day": 14,
+  "phase": 1,
+  "q": "Name five sections a recon checklist should have.",
+  "a": "<p>For example scope, hosts/ports, architecture, feature walk, files and fingerprints, JS, content discovery, passive sources, leaks, prioritised hypotheses.</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "Give network, broadcast and usable host range for <code>10.20.30.40/28</code>.",
+  "a": "<p>Block 16 in octet 4: 32–47. Network 10.20.30.32, broadcast 10.20.30.47, hosts .33–.46 (14).</p>",
+  "tags": [
+   "subnets"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "You start a new Docker target in Kali and <code>ss -tlnp</code> shows <code>0.0.0.0:8000</code>. What do you do and why?",
+  "a": "<p>Stop it and re-run with <code>-p 127.0.0.1:8000:...</code>. 0.0.0.0 exposes it on every interface Kali has, and Docker bypasses ufw.</p>",
+  "tags": [
+   "docker",
+   "isolation"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "Which request headers and cookie attributes would you check first on a login response, and why?",
+  "a": "<p>Set-Cookie flags (HttpOnly, Secure, SameSite, Domain/Path, expiry), Cache-Control on authenticated pages, and any token returned in the body (where is it stored?).</p>",
+  "tags": [
+   "cookies",
+   "http"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "An SPA's router lists <code>/support/console</code> with a role guard. Your next three steps?",
+  "a": "<p>1) Find the API calls that page makes (JS search). 2) Send them as a normal user and unauthenticated, compare responses. 3) Record status and data. If data comes back, it's an access control bug.</p>",
+  "tags": [
+   "js-recon"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "ffuf against an app returns 200 for every word with size 2,931 except <code>/api</code> (size 87) and <code>/admin</code> (2,931). Which is interesting, and why might <code>/admin</code> still be worth a look?",
+  "a": "<p><code>/api</code> is clearly different: real content. <code>/admin</code> matches the catch-all size, so it's probably the SPA shell, but SPAs can have a client route at /admin. Check the JS router for it.</p>",
+  "tags": [
+   "fuzzing"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "Passive or active: crt.sh lookup; Wayback snapshot reading; dig axfr; nmap -sV.",
+  "a": "<p>Passive, passive, active, active.</p>",
+  "tags": [
+   "recon",
+   "scope"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "What does each look like: URL-encoded <code>&lt;</code>, HTML-encoded <code>&lt;</code>, Base64 of <code>{\"</code>?",
+  "a": "<p><code>%3C</code>, <code>&amp;lt;</code>, <code>eyI</code>... (JWTs start <code>eyJ</code> because they begin <code>{\"a</code>).</p>",
+  "tags": [
+   "encoding"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "You're on Metasploitable as a normal user. Name two Linux commands that might lead to root, and why.",
+  "a": "<p><code>sudo -l</code> (commands allowed as root) and <code>find / -perm -4000 2&gt;/dev/null</code> (SUID binaries running as their owner). Also writable cron scripts, docker group membership, readable credentials in configs.</p>",
+  "tags": [
+   "linux",
+   "permissions"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "What are the five stages of a security test and which two take most of a professional's time?",
+  "a": "<p>Recon, enumeration, exploitation, post-exploitation, reporting. Recon and enumeration (and reporting is often underestimated).</p>",
+  "tags": [
+   "recon"
+  ]
+ },
+ {
+  "day": 15,
+  "phase": 1,
+  "q": "Why does SYN scanning need root, and what does <code>-sT</code> do differently?",
+  "a": "<p>Crafting raw SYN packets needs raw sockets (root). <code>-sT</code> uses the OS connect() call to complete full handshakes: no root needed, but slower and more visible.</p>",
+  "tags": [
+   "tcp",
+   "ports"
+  ]
+ }
+]

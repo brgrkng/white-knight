@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 1: Orientation, ethics and scope, machine check · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="1">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 0 · Environment &amp; Foundations <span>/</span> Day 1</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 0 · Day 1 · 60–90 min</p>
+  <h1>Orientation, ethics and scope, machine check</h1>
+  <p class="lede">What security testing actually is, the vocabulary you need from day one, the legal line you never cross, and a check of whether your Windows machine is ready to host a lab.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="1">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 1</code><button class="copy" type="button" data-copy=".\course.ps1 start 1">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Name the five stages of a security test and what each produces</li><li>Tell a vulnerability, an exploit, a threat and a risk apart</li><li>Explain authorization and scope well enough to say "no" to an out-of-scope request</li><li>Read your own machine's virtualization state and explain what it means for the lab</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="1"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>What a security test is</h3>
+<p>Every test, from a bug bounty on one web app to a full internal pentest, follows the same loop:</p>
+<table>
+<tr><th>Stage</th><th>Question</th><th>Output</th></tr>
+<tr><td><strong>Recon</strong></td><td>What exists?</td><td>Hosts, domains, apps, tech stack, people, docs</td></tr>
+<tr><td><strong>Enumeration</strong></td><td>What exactly is exposed?</td><td>Ports, services and versions, endpoints, parameters, roles</td></tr>
+<tr><td><strong>Exploitation</strong></td><td>Can a weakness be abused?</td><td>A confirmed vulnerability with proof</td></tr>
+<tr><td><strong>Post-exploitation</strong></td><td>How bad is it?</td><td>Impact: data reachable, privilege gained, lateral movement</td></tr>
+<tr><td><strong>Reporting</strong></td><td>Can someone else fix it?</td><td>A clear write-up: summary, impact, reproduction steps, fix</td></tr>
+</table>
+<p>Beginners skip to exploitation. Professionals spend most of their time in recon and enumeration, because you can't exploit what you haven't found. Phase 1 of this course is entirely recon for exactly this reason.</p>
+
+<h3>The vocabulary that matters</h3>
+<p>A <strong>vulnerability</strong> is a weakness; an <strong>exploit</strong> abuses it; a <strong>threat</strong> is who might; <strong>risk</strong> is how likely and how bad. Example from your own world: an API endpoint <code>GET /api/invoices/{id}</code> that never checks the invoice belongs to the logged-in user is a vulnerability (IDOR). Changing the ID in Burp to read someone else's invoice is the exploit. Any logged-in user is the threat. Risk is high: trivial to find, exposes financial data.</p>
+<p>The <strong>attack surface</strong> is everything you can touch. As a developer you think in features; as a tester you think in inputs: every parameter, header, cookie, file upload, WebSocket message and API route is a door.</p>
+
+<h3 id="roe">Law, scope and rules of engagement</h3>
+<p>Accessing a computer system without authorization is a crime almost everywhere (UK Computer Misuse Act, US CFAA and equivalents). "I was only looking", "I didn't change anything" and "it was public" are not defences. Intent to help is not authorization.</p>
+<div class="callout warn">
+<p><strong>The course rules (non-negotiable):</strong></p>
+<ul>
+<li>Test only: your own lab VMs and containers; deliberately vulnerable platforms (PortSwigger Academy, Juice Shop, DVWA, WebGoat, crAPI, VAmPI, Metasploitable, VulnHub, TryHackMe/OverTheWire free content, picoCTF); your own projects (a local copy, not the live deployment); a bug bounty or VDP target <em>after</em> you've read its published scope, and only within it.</li>
+<li>Never scan, fuzz or enumerate anything else, "just to look" included. A port scan of a random company is the most common way curious beginners get in trouble.</li>
+<li>Vulnerable VMs stay on host-only networks; vulnerable containers bind to <code>127.0.0.1</code>.</li>
+<li>Real-program findings go in <code>private/</code>, never the public repo.</li>
+</ul>
+</div>
+<p><strong>Scope</strong> is a whitelist. If a program lists <code>app.example.com</code>, then <code>api.example.com</code> is out unless it's also listed, even if the app calls it. Programs also exclude techniques (no DoS, no social engineering, no automated scanning above N requests/second) and bug types (self-XSS, missing headers). Reading scope carefully is a skill; you'll practise it on Day 53–55.</p>
+<p>A <strong>VDP</strong> gives safe harbour but no money; a <strong>bug bounty</strong> pays. Both protect you only while you follow their rules.</p>
+
+<h3>Your machine as a lab host</h3>
+<p>The lab (built on Day 3) runs VMs: a Kali Linux attacker VM, a Metasploitable target VM, and Docker targets inside Kali. That needs hardware virtualization (Intel VT-x / AMD-V) enabled in firmware, and it interacts with whatever hypervisor Windows is already running.</p>
+<ul>
+<li><strong>Hyper-V is a type 1 hypervisor.</strong> When it's active, Windows itself runs as a guest on top of it. WSL2, Docker Desktop, Windows Sandbox and VBS/Memory Integrity all switch it on.</li>
+<li>When Hyper-V is active, Windows reports <code>VirtualizationFirmwareEnabled = False</code> even though VT-x is on, because the hypervisor has claimed it and hides it from the guest. A check that only looks at that flag gives the wrong answer. Check <code>HypervisorPresent</code> too.</li>
+<li><strong>VirtualBox 7</strong> works alongside Hyper-V by running through Microsoft's hypervisor API, but slower (and some features degrade). VMware Workstation does the same. If VMs crawl later, Hyper-V is the first thing to check.</li>
+</ul>
+<p>RAM plan for 16 GB: Windows keeps about 5–6 GB, Kali gets about 4 GB, one target VM gets 1–2 GB. Never run more than about two VMs at once.</p>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://portswigger.net/burp/pro/what-is-penetration-testing" target="_blank" rel="noopener">PortSwigger: What is penetration testing?</a> <span class="muted">· short overview of stages</span></li>
+<li><a href="https://owasp.org/www-project-web-security-testing-guide/" target="_blank" rel="noopener">OWASP Web Security Testing Guide</a> <span class="muted">· the reference methodology you'll grow into</span></li>
+<li><a href="https://docs.hackerone.com/en/articles/8494502-disclosure-guidelines" target="_blank" rel="noopener">HackerOne: Disclosure guidelines</a> <span class="muted">· what a platform expects of researchers</span></li>
+<li><a href="https://disclose.io/" target="_blank" rel="noopener">disclose.io: safe harbour terms</a> <span class="muted">· what good-faith legal protection looks like</span></li>
+<li><a href="https://learn.microsoft.com/en-us/virtualization/hyper-v-on-windows/user-guide/nested-virtualization" target="_blank" rel="noopener">Microsoft: VirtualBox/VMware with Hyper-V</a> <span class="muted">· background on how hypervisors coexist</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d1-l1"> <span>Machine check: what is installed and what is running</span></label>
+  <p class="target"><span class="pill">Target</span> your Windows host (read-only commands)</p>
+  <div class="lab-body"><p>In a normal (non-admin) PowerShell window, run each and write the result in a scratch note:</p>
+<pre><code>(Get-CimInstance Win32_Processor).Name
+(Get-CimInstance Win32_Processor).VirtualizationFirmwareEnabled
+(Get-CimInstance Win32_ComputerSystem).HypervisorPresent
+[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)
+wsl --status
+Get-Command docker, VBoxManage, vmrun -ErrorAction SilentlyContinue
+Get-PSDrive -PSProvider FileSystem</code></pre>
+<p>Then answer: is a hypervisor running, is VT-x actually enabled, and on which drive will the VMs live (they need 60+ GB)?</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Look at the two virtualization lines together, not separately. One of them can lie when the other is true.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If <code>HypervisorPresent</code> is True, something started Hyper-V. Open <em>Windows Security → Device security → Core isolation</em> and check Memory Integrity, and look at whether WSL is installed.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: Hyper-V hides VT-x from the Windows "guest", so firmware-enabled reads False. Confirm in Task Manager → Performance → CPU: "Virtualization: Enabled" and/or "A hypervisor has been detected".</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d1-l2"> <span>Read a real program policy and extract its scope</span></label>
+  <p class="target"><span class="pill">Target</span> a public bug bounty / VDP policy page (reading only, no testing)</p>
+  <div class="lab-body"><p>Pick any public program on HackerOne or Bugcrowd (or a company's <code>/.well-known/security.txt</code> policy link). Without touching the target, write down:</p>
+<ol><li>Three assets that are in scope and one that is explicitly out.</li><li>Two forbidden techniques.</li><li>Two bug types they won't accept.</li><li>What the safe-harbour clause promises, and what would void it.</li></ol>
+<p>Keep the notes in <code>private/</code> since they're about a real program. Make the folder now: <code>mkdir private</code>.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Most policy pages have headed sections: "In scope", "Out of scope", "Program rules" or "Prohibited", and "Safe harbor".</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Bug types they won't accept are often a long list near the bottom: things like missing headers, self-XSS, clickjacking on non-sensitive pages, rate limiting.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: treat scope as a whitelist. If an asset isn't written down as in scope, it's out, including subdomains and APIs the in-scope app talks to.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d1-l3"> <span>Create your training accounts</span></label>
+  <p class="target"><span class="pill">Target</span> PortSwigger Web Security Academy (required); TryHackMe and picoCTF (optional now)</p>
+  <div class="lab-body"><p>Register at <a href="https://portswigger.net/web-security" target="_blank" rel="noopener">portswigger.net/web-security</a>. Its labs are hosted for you, legal to attack, and reset on demand. Use a password manager; don't reuse a password.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>The "Academy" link is on the PortSwigger site header; sign-up is free.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>You don't need Burp Suite yet; that's Day 6.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Nothing to hack here: this one is just setup.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d1-l4"> <span>Kick off the big downloads (or schedule them)</span></label>
+  <p class="target"><span class="pill">Target</span> kali.org and the Metasploitable 2 download page</p>
+  <div class="lab-body"><p>Day 3 needs the Kali VirtualBox image (a 3–4 GB <code>.7z</code>) and Day 4 needs Metasploitable 2 (about 0.9 GB zip). Start them today into <code>F:\VMs\downloads\</code> so you're not waiting later. The <a href="../setup.html#downloads">lab setup guide</a> has the exact links and the checksum step.</p>
+<p>If you're deferring the lab for now, note it in your log and do it before starting Day 3.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>On kali.org pick "Virtual Machines", then the VirtualBox build, not the installer ISO.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Every Kali download page lists a SHA256 sum. You'll verify it with <code>Get-FileHash</code>.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: verifying a checksum proves the file wasn't corrupted or swapped; it only proves authenticity if you got the hash from a trusted page over HTTPS.</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Put these in order and say what each produces: exploitation, reporting, recon, post-exploitation, enumeration.</p>
+  <details><summary>Show answer</summary><div class="a"><p>Recon (what exists) → enumeration (exactly what's exposed) → exploitation (confirmed vuln) → post-exploitation (impact) → reporting (fixable write-up).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> A login form leaks whether a username exists. Which word fits: vulnerability, exploit, threat or risk? And what would the exploit be?</p>
+  <details><summary>Show answer</summary><div class="a"><p>It's a <strong>vulnerability</strong> (username enumeration). The exploit is scripting guesses to build a list of valid usernames, then password-spraying them. Risk depends on lockout and MFA.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> A program's scope lists <code>shop.example.com</code>. While testing it you see it calls <code>api.example.com</code>. What may you do with the API?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Only what the in-scope app does through normal use. You may not test <code>api.example.com</code> directly unless it is listed. Ask the program if you think it should be in scope.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> A friend says "just nmap my company's website, I work there, it's fine." What do you do?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Decline. An employee usually can't authorize testing; you'd need written permission from someone with authority over those systems (security team or owner), with scope. Offer to scan your lab instead.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Your PC shows <code>VirtualizationFirmwareEnabled = False</code> and <code>HypervisorPresent = True</code>. Is VT-x disabled?</p>
+  <details><summary>Show answer</summary><div class="a"><p>No. Hyper-V is running and has claimed VT-x, hiding it from Windows (now a guest). VT-x is on. VirtualBox will run on top of Hyper-V, more slowly.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What does a VDP give you that a random company with no policy doesn't?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Permission and safe harbour for good-faith research within its rules, plus a channel to report. Without a policy you have no authorization to test at all.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>What surprised you about scope or the law? And what state is your machine in for the lab (hypervisor, drive, RAM)?</p>
+  <pre class="log-tpl"><code>### Day 1 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <span></span>
+  <a class="next" href="day-02.html">Day 2: Linux survival (Bandit 0–10) →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

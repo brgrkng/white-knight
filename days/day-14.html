@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 14: Build your recon methodology · White Knight</title>
+<meta name="description" content="White Knight: a hands-on 60-day cybersecurity course.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>try{var t=localStorage.getItem('wk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-root="../" data-kind="day" data-day="14">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">♞</span> White Knight</a>
+    <nav class="topnav" aria-label="Site">
+      <a href="../index.html">Dashboard</a>
+      <a href="../setup.html">Lab setup</a>
+      <a href="../glossary.html">Glossary</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+  </div>
+</header>
+<main id="main" class="wrap">
+
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Dashboard</a> <span>/</span> Phase 1 · How Web Apps Work &amp; Recon <span>/</span> Day 14</nav>
+<header class="page-head">
+  <p class="eyebrow">Phase 1 · Day 14 · 60–90 min</p>
+  <h1>Build your recon methodology</h1>
+  <p class="lede">Turn Days 7–13 into your own repeatable recon checklist: a document you'll run against every target for the rest of the course. Then dry-run it against DVWA to find the gaps.</p>
+  <div class="status-banner" id="item-status" data-item="day" data-day="14">Loading progress…</div>
+</header>
+<aside class="start-box" aria-label="Start">
+  <div>
+    <h2>Start this day</h2>
+    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <div class="cmd"><code>.\course.ps1 start 14</code><button class="copy" type="button" data-copy=".\course.ps1 start 14">Copy</button></div>
+    <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
+  </div>
+</aside>
+<section class="objectives"><h2 class="h-small">By the end you can</h2><ul><li>Write a personal recon checklist covering scope, architecture, surface, content, JS, auth and leaks</li><li>Define what "done" looks like for each recon step (an artifact, not a feeling)</li><li>Run the checklist end to end on a target and improve it</li></ul></section>
+<nav class="section-nav" aria-label="Sections"><a href="#warmup">1 Warm-up</a><a href="#theory">2 Theory</a><a href="#labs">3 Lab</a><a href="#quiz">4 Recap quiz</a><a href="#log">5 Log</a></nav>
+
+<section id="warmup" class="block">
+  <h2><span class="num">1</span> Warm-up <span class="muted small">· 5 min</span></h2>
+  <p class="muted">Three spaced-review questions from earlier material, weighted toward older topics and the weak spots in LOG.md. Answer out loud or on paper before revealing.</p>
+  <ol class="warmup-list" id="warmup-list" data-day="14"><li class="muted">Loading questions…</li></ol>
+  <button type="button" class="btn ghost" id="warmup-reroll">Different questions</button>
+  <noscript><p>The warm-up needs JavaScript.</p></noscript>
+</section>
+
+<section id="theory" class="block prose">
+  <h2><span class="num">2</span> Theory <span class="muted small">· ~15 min</span></h2>
+  
+<h3>Why a checklist</h3>
+<p>Recon without a checklist depends on mood: one day you remember robots.txt, another you forget JS files. A written methodology makes you consistent, shows you what you skipped, and improves every time you use it. Experienced bug hunters all have one; most started by copying someone else's and rewriting it until it was theirs.</p>
+
+<h3>What goes in it</h3>
+<p>Every step should name an <strong>artifact</strong> it produces, so "done" is checkable:</p>
+<table>
+<tr><th>Section</th><th>Steps (examples)</th><th>Artifact</th></tr>
+<tr><td>0. Scope &amp; rules</td><td>Read the scope; note excluded hosts, techniques, rate limits</td><td>Scope block at the top of the notes</td></tr>
+<tr><td>1. Isolation / setup</td><td>Lab: verify bindings and adapters. Real: test account, Burp scope</td><td>Checked box + command output</td></tr>
+<tr><td>2. Hosts &amp; ports</td><td>nmap of in-scope hosts, versions</td><td>Saved nmap output</td></tr>
+<tr><td>3. Architecture</td><td>Frontend type, API style, auth mechanism, token storage</td><td>One-paragraph summary</td></tr>
+<tr><td>4. Feature walk</td><td>Use every feature with Burp recording, every role</td><td>Feature table</td></tr>
+<tr><td>5. Files &amp; fingerprints</td><td>robots, sitemap, security.txt, headers, cookies, errors</td><td>Tech-stack list with evidence</td></tr>
+<tr><td>6. JavaScript</td><td>Bundles, router config, API routes, source maps, secrets</td><td>Endpoint inventory (JS source)</td></tr>
+<tr><td>7. Content discovery</td><td>Calibrated ffuf, stack-specific lists, parameters</td><td>Hits list with filters used</td></tr>
+<tr><td>8. Passive sources</td><td>CT, archives, docs (own or in-scope assets only)</td><td>Extra hosts/URLs, marked in/out of scope</td></tr>
+<tr><td>9. Leaks</td><td>Versions, stack traces, comments, tokens, PII</td><td>Leak list with evidence</td></tr>
+<tr><td>10. Hypotheses</td><td>Rank endpoints by "most likely broken"</td><td>Prioritised test list for Phase 2</td></tr>
+</table>
+
+<h3>Making it yours</h3>
+<ul>
+<li>Write it in your own words, as commands you actually run, with the flags you settled on.</li>
+<li>Keep it short enough to use: one or two pages. Link out to details.</li>
+<li>Version it. After every target, add one improvement ("check .map files", "include 403 in matches").</li>
+<li>Add stop conditions: e.g. "if a port is bound to 0.0.0.0 in the lab, stop and fix before continuing".</li>
+</ul>
+
+<h3>The output you're aiming for</h3>
+<p>Recon ends in a <strong>prioritised test list</strong>, not a pile of data. "These 12 endpoints take object IDs; these 4 reflect input; this one fetches a URL; this admin route is guarded only client-side." That's the bridge into Phase 2, where each of those becomes a bug class to test.</p>
+
+  <div class="refs"><h3>Go deeper</h3><ul><li><a href="https://github.com/OWASP/wstg/tree/master/checklists" target="_blank" rel="noopener">OWASP WSTG checklist</a> <span class="muted">· a big reference checklist to borrow from</span></li>
+<li><a href="https://portswigger.net/burp/documentation/desktop/testing-workflow" target="_blank" rel="noopener">PortSwigger: Methodology (Burp docs)</a> <span class="muted">· Burp's suggested testing workflow</span></li></ul></div>
+</section>
+
+<section id="labs" class="block">
+  <h2><span class="num">3</span> Lab</h2>
+  <p class="note">Ticks are saved in this browser only (display-only). They don't mark the day done.</p>
+  <ol class="labs">
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d14-l1"> <span>Write notes/recon-checklist.md</span></label>
+  <p class="target"><span class="pill">Target</span> this repo (public is fine: it's methodology, not findings)</p>
+  <div class="lab-body"><p>Write your checklist with sections 0–10 (rename or reorder as you like). Every step: what to do, the exact command or tool, and the artifact. Pull from your notes on Days 7–13, especially what you'd do differently.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Re-read your LOG.md entries for Days 7–13. Each one probably holds a step you'd want to keep.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Use Markdown checkboxes (<code>- [ ]</code>) so you can copy the file per target and tick it off.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: artifact-driven steps. If you can't say what a step produces, it's not a step yet.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d14-l2"> <span>Dry run against DVWA</span></label>
+  <p class="target"><span class="pill">Target</span> DVWA (127.0.0.1:4280)</p>
+  <div class="lab-body"><p>Copy the checklist to <code>notes/dvwa-recon.md</code> and run every step against DVWA. Time-box it to about 60 minutes. Mark anything that didn't fit, was unclear or was missing.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>DVWA isn't an SPA, so the JS section will be thin. That's a useful lesson: the checklist needs "if/then" branches.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Don't forget the scope and isolation steps even though it's your lab. The habit is the point.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: the dry run tests the checklist, not the target. Expect to edit it.</p></div></details></div>
+</li>
+<li class="lab">
+  <label class="lab-title"><input type="checkbox" data-key="d14-l3"> <span>Revise the checklist</span></label>
+  <p class="target"><span class="pill">Target</span> notes/recon-checklist.md</p>
+  <div class="lab-body"><p>Apply at least three improvements from the dry run. Add a "Changelog" line at the bottom with today's date and what changed. Commit it: <code>git add notes &amp;&amp; git commit -m "Add recon checklist v1"</code>.</p></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Typical improvements: branch for SPA vs server-rendered, a calibration step before fuzzing, a reminder to test every role.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Before committing, run <code>git status</code> and make sure nothing from <code>private/</code> appears.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: methodology as code. Version it like you'd version a script.</p></div></details></div>
+</li>
+  </ol>
+</section>
+
+<section id="quiz" class="block">
+  <h2><span class="num">4</span> Recap quiz</h2>
+  <p class="muted">Answer each before revealing. In the Claude Code session that finishes this day you'll get asked a few of these, plus a twist.</p>
+  <ol class="quiz">
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> Why should every checklist step name an artifact?</p>
+  <details><summary>Show answer</summary><div class="a"><p>So "done" is checkable and repeatable, and the output feeds the next step (inventory → test list → findings).</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-recall">Recall</span> What's the final output of recon, and why that rather than raw data?</p>
+  <details><summary>Show answer</summary><div class="a"><p>A prioritised test list (which endpoints, which bug classes, in what order). Raw data doesn't tell you what to do next.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> Your checklist worked well on Juice Shop but half of it didn't apply to DVWA. Is the checklist bad?</p>
+  <details><summary>Show answer</summary><div class="a"><p>No, it needs branches: SPA + JSON API vs server-rendered pages, auth via token vs session cookie. Add if/then sections instead of deleting steps.</p></div></details>
+</li>
+<li class="qa">
+  <p class="q"><span class="kind kind-scenario">Scenario</span> Mid-recon on a real program you find a host that isn't in scope but looks very vulnerable. What does your checklist say?</p>
+  <details><summary>Show answer</summary><div class="a"><p>Record it as out of scope, don't test it. Optionally ask the program whether it's in scope. Never "just check quickly". The scope section is step 0 for this reason.</p></div></details>
+</li>
+  </ol>
+</section>
+
+<section id="log" class="block">
+  <h2><span class="num">5</span> Log entry</h2>
+  <p>What did the DVWA dry run reveal about your checklist? Paste the changelog line.</p>
+  <pre class="log-tpl"><code>### Day 14 — YYYY-MM-DD
+(1–3 lines, your own words)</code></pre>
+  <p class="muted small">Add it under <em>Entries</em> in <code>LOG.md</code>. If something was hard, add a tagged line under <em>Weak spots</em> too.</p>
+</section>
+
+<nav class="pager" aria-label="Lessons">
+  <a class="prev" href="day-13.html">← Day 13: Encoding, hashing and encryption</a>
+  <a class="next" href="day-15.html">Day 15: Buffer + Phase 1 quiz →</a>
+</nav>
+</main>
+<footer class="foot">
+  <div class="wrap">Only test what you're authorized to test: your own lab, deliberately vulnerable platforms, your own projects, or an in-scope program after reading its rules. <a href="../days/day-01.html#roe">Rules of engagement</a></div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>
