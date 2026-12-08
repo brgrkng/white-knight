@@ -1,6 +1,6 @@
 {
   "siteUrl": "https://brgrkng.github.io/white-knight/",
-  "startedCourse": null,
+  "startedCourse": "2026-12-08",
   "notify": {
     "startHour": 9,
     "endHour": 23,
@@ -14,8 +14,8 @@
         {
           "day": 1,
           "title": "Orientation, ethics/scope, machine check",
-          "status": "not_started",
-          "started": null,
+          "status": "in_progress",
+          "started": "2026-12-08",
           "completed": null
         },
         {
