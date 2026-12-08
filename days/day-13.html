@@ -126,7 +126,7 @@ openssl passwd -6 password       # run this twice
   <label class="lab-title"><input type="checkbox" data-key="d13-l4"> <span>Look at a TLS handshake and certificate</span></label>
   <p class="target"><span class="pill">Target</span> your own site: brgrkng.github.io</p>
   <div class="lab-body"><pre><code>openssl s_client -connect brgrkng.github.io:443 -servername brgrkng.github.io &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
-curl -sI https://brgrkng.github.io/ | grep -i strict</code></pre>
+curl -sI https://brgrkng.github.io/white-knight/ | grep -i strict</code></pre>
 <p>Record: who issued it, validity dates, which hostnames it covers (SAN), TLS version negotiated (drop the <code>| openssl x509...</code> part to see it), and whether HSTS is set.</p></div>
   <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>The SAN list is how one certificate covers many names. Look for a wildcard.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Run <code>openssl s_client -connect ... &lt;/dev/null</code> without the pipe and look for "Protocol" and "Cipher".</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: a normal TLS connection to your own site is just like visiting it. Running TLS scanners (testssl.sh) against hosts you don't own is active scanning, though, so keep that to your own or in-scope assets.</p></div></details></div>
 </li>

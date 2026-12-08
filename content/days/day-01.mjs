@@ -70,7 +70,7 @@ export default {
 <p>RAM plan for 16 GB: Windows keeps about 5–6 GB, Kali gets about 4 GB, one target VM gets 1–2 GB. Never run more than about two VMs at once.</p>
 `,
   refs: [
-    { title: 'PortSwigger: What is penetration testing?', url: 'https://portswigger.net/burp/pro/what-is-penetration-testing', note: 'short overview of stages' },
+    { title: 'OWASP WSTG: Penetration testing methodologies', url: 'https://owasp.org/www-project-web-security-testing-guide/latest/3-The_OWASP_Testing_Framework/1-Penetration_Testing_Methodologies', note: 'how the common methodologies break a test into stages' },
     { title: 'OWASP Web Security Testing Guide', url: 'https://owasp.org/www-project-web-security-testing-guide/', note: 'the reference methodology you\'ll grow into' },
     { title: 'HackerOne: Disclosure guidelines', url: 'https://docs.hackerone.com/en/articles/8494502-disclosure-guidelines', note: 'what a platform expects of researchers' },
     { title: 'disclose.io: safe harbour terms', url: 'https://disclose.io/', note: 'what good-faith legal protection looks like' },

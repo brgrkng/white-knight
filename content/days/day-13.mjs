@@ -108,7 +108,7 @@ openssl passwd -6 password       # run this twice
       title: 'Look at a TLS handshake and certificate',
       target: 'your own site: brgrkng.github.io',
       steps: `<pre><code>openssl s_client -connect brgrkng.github.io:443 -servername brgrkng.github.io &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
-curl -sI https://brgrkng.github.io/ | grep -i strict</code></pre>
+curl -sI https://brgrkng.github.io/white-knight/ | grep -i strict</code></pre>
 <p>Record: who issued it, validity dates, which hostnames it covers (SAN), TLS version negotiated (drop the <code>| openssl x509...</code> part to see it), and whether HSTS is set.</p>`,
       hints: [
         '<p>The SAN list is how one certificate covers many names. Look for a wildcard.</p>',
