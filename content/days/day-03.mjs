@@ -50,8 +50,8 @@ export default {
 <p>Kali has NAT so it can update, which makes it the one machine with a foot in both worlds. That's fine because it isn't the vulnerable one. Targets get <strong>host-only only</strong>: even if compromised, they have no route out.</p>
 
 <h3>Hypervisor choice on your machine</h3>
-<p>VirtualBox 7 (free, open source) is the default here. On your PC, Hyper-V/VBS is already active (Day 1), so VirtualBox will run through the Windows Hypervisor Platform. Expect a "turtle" icon in the VM status bar and slower performance. That's normal. Only if it's unbearably slow do you consider turning off Memory Integrity or WSL, and that's a security trade-off we'd discuss first.</p>
-<p>Put VM files on <strong>F:</strong> (C: has under 50 GB free). In VirtualBox: <em>File → Preferences → General → Default Machine Folder</em> → <code>F:\\VMs</code>.</p>
+<p>VirtualBox 7 (free, open source) is the default here. On your PC no hypervisor is running (Day 1: <code>HypervisorPresent</code> False, VT-x enabled), so VirtualBox gets VT-x directly and runs at full speed. Keep it that way: installing WSL2 or Docker Desktop, or turning on Memory Integrity, starts Hyper-V and VirtualBox drops to the slower Windows Hypervisor Platform path (a "turtle" icon in the VM status bar). The lab doesn't need any of them.</p>
+<p>Put VM files on <strong>D:</strong>, the 2 TB SSD (C: has under 20 GB free). In VirtualBox: <em>File → Preferences → General → Default Machine Folder</em> → <code>D:\\VMs</code>.</p>
 
 <h3>Snapshots</h3>
 <p>A snapshot freezes disk (and optionally RAM) state. Take one named <code>clean-install</code> right after setup, then before every risky change: big updates, new tools, anything a lab tells you to break. Restoring takes seconds and is far cheaper than a reinstall. Snapshots are not backups, though: they live on the same disk.</p>
@@ -68,7 +68,7 @@ export default {
     {
       title: 'Install VirtualBox and set the VM folder',
       target: 'your Windows host',
-      steps: `<p>Install VirtualBox 7 (<code>winget install Oracle.VirtualBox</code>, approve the UAC prompt) and set the default machine folder to <code>F:\\VMs</code>. Skip the Extension Pack: you don't need it and it has a separate licence.</p>`,
+      steps: `<p>VirtualBox 7 was installed during setup (<code>winget install Oracle.VirtualBox</code>) with the default machine folder set to <code>D:\\VMs</code>. Confirm both: <code>&amp; "C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe" --version</code> and <em>File → Preferences → General</em>. Skip the Extension Pack: you don't need it and it has a separate licence.</p>`,
       hints: [
         '<p>Preferences live under File in the VirtualBox Manager.</p>',
         '<p>If the install warns about network interfaces resetting briefly, that\'s expected. It\'s adding the host-only adapter driver.</p>',
@@ -89,13 +89,13 @@ export default {
     {
       title: 'Import Kali with two adapters',
       target: 'the Kali VirtualBox image from Day 1\'s download',
-      steps: `<ol><li>Verify the download hash: <code>Get-FileHash F:\\VMs\\downloads\\kali-*.7z -Algorithm SHA256</code> and compare with kali.org.</li>
-<li>Extract it (7-Zip or Windows 11's built-in extractor) and add the <code>.vbox</code> file (<em>Machine → Add</em>).</li>
+      steps: `<ol><li>Verify the download hash: <code>Get-FileHash D:\\VMs\\downloads\\kali-*.7z -Algorithm SHA256</code> and compare with kali.org.</li>
+<li>Extract it (7-Zip: right-click → 7-Zip → Extract to…) and add the <code>.vbox</code> file (<em>Machine → Add</em>).</li>
 <li>Settings: RAM 4096 MB, 2 CPUs. Network: <strong>Adapter 1 = NAT</strong>, <strong>Adapter 2 = Host-only Adapter</strong> (the network from the previous task).</li>
 <li>Boot, log in (default <code>kali</code>/<code>kali</code>), and immediately run <code>passwd</code>.</li></ol>`,
       hints: [
         '<p>Check both adapters are ticked "Enable Network Adapter". Adapter 2 is off by default.</p>',
-        '<p>If the VM won\'t start with a VT-x/AMD-V error, revisit Day 1. With Hyper-V active VirtualBox should still start, just slowly.</p>',
+        '<p>If the VM won\'t start with a VT-x/AMD-V error, revisit Day 1. If Hyper-V got switched on since, VirtualBox should still start, just slowly.</p>',
         '<p>Technique: NAT on adapter 1 gives the default route for updates; host-only on adapter 2 is the lab network.</p>',
       ],
     },

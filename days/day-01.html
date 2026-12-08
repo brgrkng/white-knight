@@ -34,7 +34,7 @@
 <aside class="start-box" aria-label="Start">
   <div>
     <h2>Start this day</h2>
-    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <p>In PowerShell, in your clone (<code>D:\white-knight</code>):</p>
     <div class="cmd"><code>.\course.ps1 start 1</code><button class="copy" type="button" data-copy=".\course.ps1 start 1">Copy</button></div>
     <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
   </div>
@@ -134,7 +134,7 @@ Get-PSDrive -PSProvider FileSystem</code></pre>
 <li class="lab">
   <label class="lab-title"><input type="checkbox" data-key="d1-l4"> <span>Kick off the big downloads (or schedule them)</span></label>
   <p class="target"><span class="pill">Target</span> kali.org and the Metasploitable 2 download page</p>
-  <div class="lab-body"><p>Day 3 needs the Kali VirtualBox image (a 3–4 GB <code>.7z</code>) and Day 4 needs Metasploitable 2 (about 0.9 GB zip). Start them today into <code>F:\VMs\downloads\</code> so you're not waiting later. The <a href="../setup.html#downloads">lab setup guide</a> has the exact links and the checksum step.</p>
+  <div class="lab-body"><p>Day 3 needs the Kali VirtualBox image (a 3–4 GB <code>.7z</code>) and Day 4 needs Metasploitable 2 (about 0.9 GB zip). They were already downloaded into <code>D:\VMs\downloads\</code> during setup (Dec 2026). Check both files are there; you'll verify their hashes yourself on Days 3 and 4. The <a href="../setup.html#downloads">lab setup guide</a> has the exact links and the checksum step.</p>
 <p>If you're deferring the lab for now, note it in your log and do it before starting Day 3.</p></div>
   <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>On kali.org pick "Virtual Machines", then the VirtualBox build, not the installer ISO.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>Every Kali download page lists a SHA256 sum. You'll verify it with <code>Get-FileHash</code>.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: verifying a checksum proves the file wasn't corrupted or swapped; it only proves authenticity if you got the hash from a trusted page over HTTPS.</p></div></details></div>
 </li>

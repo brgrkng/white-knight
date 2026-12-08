@@ -6,8 +6,8 @@ export default {
       id: 'overview',
       title: 'Architecture and budget',
       html: `
-<pre><code>Windows 11 host (16 GB)  -- keeps ~5-6 GB
- |-- VirtualBox 7 (running on top of Hyper-V/VBS)
+<pre><code>Windows 10 host (16 GB)  -- keeps ~5-6 GB
+ |-- VirtualBox 7 (native VT-x, no Hyper-V)
  |    |-- Kali VM  (attacker)  4 GB RAM, 2 CPU
  |    |     eth0: NAT              -> internet (updates)
  |    |     eth1: host-only        -> 192.168.56.0/24
@@ -17,7 +17,7 @@ export default {
  |-- host-only adapter 192.168.56.1</code></pre>
 <ul>
 <li>Run at most two VMs at once. Kali plus one target is the normal state.</li>
-<li>VM files live on <strong>F:\\VMs</strong> (C: is short on space). Budget about 80 GB.</li>
+<li>VM files live on <strong>D:\\VMs</strong> (D: is the 2 TB SSD; C: is short on space). Budget about 80 GB.</li>
 <li>Rules: targets are host-only only; Docker publishes on <code>127.0.0.1</code> only; never bridged.</li>
 </ul>`,
     },
@@ -31,7 +31,8 @@ export default {
 wsl --status
 Get-Command VBoxManage -ErrorAction SilentlyContinue
 Get-PSDrive -PSProvider FileSystem</code></pre>
-<p>If <code>HypervisorPresent</code> is True, Hyper-V is active (VBS/Memory Integrity, WSL2 or Docker Desktop) and the firmware flag will read False even though VT-x is on. Task Manager → Performance → CPU confirms it. VirtualBox 7 works on top of Hyper-V, but slower (turtle icon). Don't disable security features unless VMs are unusable, and decide that deliberately.</p>`,
+<p>If <code>HypervisorPresent</code> is True, Hyper-V is active (VBS/Memory Integrity, WSL2 or Docker Desktop) and the firmware flag will read False even though VT-x is on. Task Manager → Performance → CPU confirms it. VirtualBox 7 works on top of Hyper-V, but slower (turtle icon). Don't disable security features unless VMs are unusable, and decide that deliberately.</p>
+<p>This host (Dec 2026): <code>HypervisorPresent</code> False, VT-x enabled, no WSL, no Docker Desktop, so VirtualBox runs at full speed. Installing WSL2 or Docker Desktop, or turning on Memory Integrity, would switch Hyper-V on. The lab doesn't need any of them (Docker runs inside Kali).</p>`,
     },
     {
       id: 'downloads',
@@ -42,10 +43,10 @@ Get-PSDrive -PSProvider FileSystem</code></pre>
 <tr><td>Kali Linux, prebuilt <strong>VirtualBox</strong> image (<code>kali-linux-YYYY.N-virtualbox-amd64.7z</code>)</td><td><a href="https://www.kali.org/get-kali/#kali-virtual-machines" target="_blank" rel="noopener">kali.org/get-kali → Virtual Machines</a></td><td>~3–4 GB</td></tr>
 <tr><td>Metasploitable 2 (<code>metasploitable-linux-2.0.0.zip</code>)</td><td><a href="https://sourceforge.net/projects/metasploitable/files/Metasploitable2/" target="_blank" rel="noopener">SourceForge: Metasploitable2</a> (linked from Rapid7's docs)</td><td>~0.9 GB</td></tr>
 </table>
-<p>Save to <code>F:\\VMs\\downloads\\</code>, then verify against the SHA256 shown on the download page:</p>
-<pre><code>New-Item -ItemType Directory -Force F:\\VMs\\downloads | Out-Null
-Get-FileHash F:\\VMs\\downloads\\kali-linux-*-virtualbox-amd64.7z -Algorithm SHA256</code></pre>
-<p>Extract the <code>.7z</code> with 7-Zip (<code>winget install 7zip.7zip</code>) or Windows 11's built-in extractor.</p>`,
+<p>Save to <code>D:\\VMs\\downloads\\</code>, then verify against the SHA256 shown on the download page:</p>
+<pre><code>New-Item -ItemType Directory -Force D:\\VMs\\downloads | Out-Null
+Get-FileHash D:\\VMs\\downloads\\kali-linux-*-virtualbox-amd64.7z -Algorithm SHA256</code></pre>
+<p>Extract the <code>.7z</code> with 7-Zip (<code>winget install 7zip.7zip</code>) (Windows 10 has no built-in <code>.7z</code> support).</p>`,
     },
     {
       id: 'virtualbox',
@@ -53,7 +54,7 @@ Get-FileHash F:\\VMs\\downloads\\kali-linux-*-virtualbox-amd64.7z -Algorithm SHA
       html: `
 <ol>
 <li>Install: <code>winget install Oracle.VirtualBox</code> (approve UAC). The Extension Pack isn't needed.</li>
-<li>File → Preferences → General → Default Machine Folder: <code>F:\\VMs</code>.</li>
+<li>File → Preferences → General → Default Machine Folder: <code>D:\\VMs</code>.</li>
 <li>File → Tools → Network Manager → Host-only Networks: ensure one exists with <code>192.168.56.1/24</code> and DHCP server enabled (create one if not).</li>
 </ol>
 <p>CLI equivalent (from <code>C:\\Program Files\\Oracle\\VirtualBox</code>):</p>
@@ -82,7 +83,7 @@ sudo apt install -y docker.io seclists ffuf gobuster ipcalc</code></pre>
       title: 'Metasploitable 2 VM',
       html: `
 <ol>
-<li>Unzip to <code>F:\\VMs\\Metasploitable2</code>.</li>
+<li>Unzip to <code>D:\\VMs\\Metasploitable2</code>.</li>
 <li>New VM → name <code>Metasploitable2</code>, type Linux, version Ubuntu (32-bit), 1024 MB, <em>Use an existing virtual hard disk</em> → <code>Metasploitable.vmdk</code>.</li>
 <li>Network: <strong>Adapter 1 = Host-only Adapter</strong>. Nothing else.</li>
 <li>Boot, log in <code>msfadmin</code>/<code>msfadmin</code>, <code>ifconfig</code> for the IP. Snapshot as <code>clean</code>.</li>
@@ -148,8 +149,8 @@ ss -tlnp | grep -E ':3000|:4280'    # must show 127.0.0.1, never 0.0.0.0 or *</c
       id: 'course-tools',
       title: 'Course repo and commands',
       html: `
-<pre><code>git clone https://github.com/brgrkng/white-knight.git F:\\Cybersec   # if rebuilding the host
-cd F:\\Cybersec
+<pre><code>git clone https://github.com/brgrkng/white-knight.git D:\\white-knight   # if rebuilding the host
+cd D:\\white-knight
 .\\course.ps1 status
 .\\course.ps1 start 1              # sets in_progress + started date, commits, pushes
 .\\course.ps1 start project 0
@@ -170,19 +171,19 @@ node tools\\serve.mjs              # preview at http://localhost:8642</code></pr
 <p>A scheduled task runs <code>scripts\\notify.ps1</code> (Windows PowerShell 5.1) every 2 hours between 09:00 and 23:00. If anything is in progress it shows one toast naming it and how long it's been open; clicking opens the page on the live site. Nothing in progress: no toast. Errors go to <code>scripts\\notify.log</code>.</p>
 <p><strong>Requirements:</strong> the BurntToast module (<code>Install-Module BurntToast -Scope CurrentUser</code>). Without it, the script falls back to the built-in Windows toast API.</p>
 <p><strong>Install</strong> (no admin needed; reads the window from <code>progress.json → notify</code>):</p>
-<pre><code>powershell -ExecutionPolicy Bypass -File F:\\Cybersec\\scripts\\install-notifier.ps1</code></pre>
+<pre><code>powershell -ExecutionPolicy Bypass -File D:\\white-knight\\scripts\\install-notifier.ps1</code></pre>
 <p><strong>Test:</strong></p>
-<pre><code>powershell -ExecutionPolicy Bypass -File F:\\Cybersec\\scripts\\notify.ps1 -Force    # ignores the time window
+<pre><code>powershell -ExecutionPolicy Bypass -File D:\\white-knight\\scripts\\notify.ps1 -Force    # ignores the time window
 Start-ScheduledTask -TaskName 'White Knight reminders'                              # runs the real task
 Get-ScheduledTaskInfo -TaskName 'White Knight reminders'                            # LastTaskResult 0 = ok</code></pre>
 <p><strong>Change the window:</strong> edit <code>notify.startHour</code>, <code>endHour</code>, <code>everyHours</code> in <code>progress.json</code>, then re-run the installer.</p>
 <p><strong>Uninstall:</strong></p>
-<pre><code>powershell -ExecutionPolicy Bypass -File F:\\Cybersec\\scripts\\uninstall-notifier.ps1
+<pre><code>powershell -ExecutionPolicy Bypass -File D:\\white-knight\\scripts\\uninstall-notifier.ps1
 # or manually:
 Unregister-ScheduledTask -TaskName 'White Knight reminders' -Confirm:$false
 # optional: remove the toast module and the log
 Uninstall-Module BurntToast
-Remove-Item F:\\Cybersec\\scripts\\notify.log -ErrorAction SilentlyContinue</code></pre>`,
+Remove-Item D:\\white-knight\\scripts\\notify.log -ErrorAction SilentlyContinue</code></pre>`,
     },
     {
       id: 'troubleshooting',
@@ -190,7 +191,7 @@ Remove-Item F:\\Cybersec\\scripts\\notify.log -ErrorAction SilentlyContinue</cod
       html: `
 <table>
 <tr><th>Symptom</th><th>Check</th></tr>
-<tr><td>VMs very slow, turtle icon</td><td>Hyper-V is active (VBS/Memory Integrity, WSL2). Expected; reduce to one VM, give Kali 2 CPUs. Disabling Memory Integrity is a security trade-off: decide deliberately.</td></tr>
+<tr><td>VMs very slow, turtle icon</td><td>Something switched Hyper-V on (WSL2, Docker Desktop, Memory Integrity): check <code>HypervisorPresent</code>. If you need it on, reduce to one VM, give Kali 2 CPUs. Disabling Memory Integrity is a security trade-off: decide deliberately.</td></tr>
 <tr><td>Kali has no internet</td><td><code>ip route</code>: default route must be via eth0 (NAT). Adapter 1 must be NAT.</td></tr>
 <tr><td>VM gets no 192.168.56.x address</td><td>Host-only DHCP server enabled? <code>sudo dhclient eth1</code> (Kali) / <code>eth0</code> (Metasploitable).</td></tr>
 <tr><td><code>docker: permission denied</code></td><td>Log out/in after <code>usermod -aG docker</code>.</td></tr>
@@ -209,7 +210,7 @@ Remove-Item F:\\Cybersec\\scripts\\notify.log -ErrorAction SilentlyContinue</cod
 <li>In Kali: <code>docker rm -f juice-shop dvwa lab-dns</code>; <code>docker system prune -a</code>.</li>
 <li>VirtualBox: right-click each VM → Remove → Delete all files.</li>
 <li>Remove the host-only network in Network Manager; uninstall VirtualBox (<code>winget uninstall Oracle.VirtualBox</code>).</li>
-<li>Delete <code>F:\\VMs</code>.</li>
+<li>Delete <code>D:\\VMs</code>.</li>
 </ol>`,
     },
   ],

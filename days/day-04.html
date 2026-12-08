@@ -34,7 +34,7 @@
 <aside class="start-box" aria-label="Start">
   <div>
     <h2>Start this day</h2>
-    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <p>In PowerShell, in your clone (<code>D:\white-knight</code>):</p>
     <div class="cmd"><code>.\course.ps1 start 4</code><button class="copy" type="button" data-copy=".\course.ps1 start 4">Copy</button></div>
     <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
   </div>
@@ -127,7 +127,7 @@ ss -tlnp | grep -E ':3000|:4280'</code></pre>
 <li class="lab">
   <label class="lab-title"><input type="checkbox" data-key="d4-l3"> <span>Bring up Metasploitable on host-only</span></label>
   <p class="target"><span class="pill">Target</span> the Metasploitable 2 zip from Day 1</p>
-  <div class="lab-body"><ol><li>Unzip to <code>F:\VMs\Metasploitable2</code>.</li>
+  <div class="lab-body"><ol><li>Unzip to <code>D:\VMs\Metasploitable2</code>.</li>
 <li>New VM: type Linux, version Ubuntu (32-bit), 1024 MB RAM, "Use an existing virtual hard disk" → <code>Metasploitable.vmdk</code>.</li>
 <li>Network: Adapter 1 = <strong>Host-only Adapter</strong>. No other adapters.</li>
 <li>Boot, log in <code>msfadmin</code>/<code>msfadmin</code>, run <code>ifconfig</code> to get its IP.</li>

@@ -74,7 +74,7 @@ function startBox(cmd, what) {
   return `<aside class="start-box" aria-label="Start">
   <div>
     <h2>Start ${esc(what)}</h2>
-    <p>In PowerShell, in your clone (<code>F:\\Cybersec</code>):</p>
+    <p>In PowerShell, in your clone (<code>D:\\white-knight</code>):</p>
     <div class="cmd"><code>${esc(cmd)}</code><button class="copy" type="button" data-copy="${esc(cmd)}">Copy</button></div>
     <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
   </div>

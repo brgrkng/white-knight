@@ -101,7 +101,7 @@ ss -tlnp | grep -E ':3000|:4280'</code></pre>
     {
       title: 'Bring up Metasploitable on host-only',
       target: 'the Metasploitable 2 zip from Day 1',
-      steps: `<ol><li>Unzip to <code>F:\\VMs\\Metasploitable2</code>.</li>
+      steps: `<ol><li>Unzip to <code>D:\\VMs\\Metasploitable2</code>.</li>
 <li>New VM: type Linux, version Ubuntu (32-bit), 1024 MB RAM, "Use an existing virtual hard disk" → <code>Metasploitable.vmdk</code>.</li>
 <li>Network: Adapter 1 = <strong>Host-only Adapter</strong>. No other adapters.</li>
 <li>Boot, log in <code>msfadmin</code>/<code>msfadmin</code>, run <code>ifconfig</code> to get its IP.</li>

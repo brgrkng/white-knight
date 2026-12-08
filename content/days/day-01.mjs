@@ -120,7 +120,7 @@ Get-PSDrive -PSProvider FileSystem</code></pre>
     {
       title: 'Kick off the big downloads (or schedule them)',
       target: 'kali.org and the Metasploitable 2 download page',
-      steps: `<p>Day 3 needs the Kali VirtualBox image (a 3–4 GB <code>.7z</code>) and Day 4 needs Metasploitable 2 (about 0.9 GB zip). Start them today into <code>F:\\VMs\\downloads\\</code> so you're not waiting later. The <a href="../setup.html#downloads">lab setup guide</a> has the exact links and the checksum step.</p>
+      steps: `<p>Day 3 needs the Kali VirtualBox image (a 3–4 GB <code>.7z</code>) and Day 4 needs Metasploitable 2 (about 0.9 GB zip). They were already downloaded into <code>D:\\VMs\\downloads\\</code> during setup (Dec 2026). Check both files are there; you'll verify their hashes yourself on Days 3 and 4. The <a href="../setup.html#downloads">lab setup guide</a> has the exact links and the checksum step.</p>
 <p>If you're deferring the lab for now, note it in your log and do it before starting Day 3.</p>`,
       hints: [
         '<p>On kali.org pick "Virtual Machines", then the VirtualBox build, not the installer ISO.</p>',

@@ -34,7 +34,7 @@
 <aside class="start-box" aria-label="Start">
   <div>
     <h2>Start this day</h2>
-    <p>In PowerShell, in your clone (<code>F:\Cybersec</code>):</p>
+    <p>In PowerShell, in your clone (<code>D:\white-knight</code>):</p>
     <div class="cmd"><code>.\course.ps1 start 3</code><button class="copy" type="button" data-copy=".\course.ps1 start 3">Copy</button></div>
     <p class="muted small">Marks it in progress, commits and pushes, so the reminder knows. Finishing goes through a Claude Code session, which checks the completion bar.</p>
   </div>
@@ -80,8 +80,8 @@
 <p>Kali has NAT so it can update, which makes it the one machine with a foot in both worlds. That's fine because it isn't the vulnerable one. Targets get <strong>host-only only</strong>: even if compromised, they have no route out.</p>
 
 <h3>Hypervisor choice on your machine</h3>
-<p>VirtualBox 7 (free, open source) is the default here. On your PC, Hyper-V/VBS is already active (Day 1), so VirtualBox will run through the Windows Hypervisor Platform. Expect a "turtle" icon in the VM status bar and slower performance. That's normal. Only if it's unbearably slow do you consider turning off Memory Integrity or WSL, and that's a security trade-off we'd discuss first.</p>
-<p>Put VM files on <strong>F:</strong> (C: has under 50 GB free). In VirtualBox: <em>File → Preferences → General → Default Machine Folder</em> → <code>F:\VMs</code>.</p>
+<p>VirtualBox 7 (free, open source) is the default here. On your PC no hypervisor is running (Day 1: <code>HypervisorPresent</code> False, VT-x enabled), so VirtualBox gets VT-x directly and runs at full speed. Keep it that way: installing WSL2 or Docker Desktop, or turning on Memory Integrity, starts Hyper-V and VirtualBox drops to the slower Windows Hypervisor Platform path (a "turtle" icon in the VM status bar). The lab doesn't need any of them.</p>
+<p>Put VM files on <strong>D:</strong>, the 2 TB SSD (C: has under 20 GB free). In VirtualBox: <em>File → Preferences → General → Default Machine Folder</em> → <code>D:\VMs</code>.</p>
 
 <h3>Snapshots</h3>
 <p>A snapshot freezes disk (and optionally RAM) state. Take one named <code>clean-install</code> right after setup, then before every risky change: big updates, new tools, anything a lab tells you to break. Restoring takes seconds and is far cheaper than a reinstall. Snapshots are not backups, though: they live on the same disk.</p>
@@ -101,7 +101,7 @@
 <li class="lab">
   <label class="lab-title"><input type="checkbox" data-key="d3-l1"> <span>Install VirtualBox and set the VM folder</span></label>
   <p class="target"><span class="pill">Target</span> your Windows host</p>
-  <div class="lab-body"><p>Install VirtualBox 7 (<code>winget install Oracle.VirtualBox</code>, approve the UAC prompt) and set the default machine folder to <code>F:\VMs</code>. Skip the Extension Pack: you don't need it and it has a separate licence.</p></div>
+  <div class="lab-body"><p>VirtualBox 7 was installed during setup (<code>winget install Oracle.VirtualBox</code>) with the default machine folder set to <code>D:\VMs</code>. Confirm both: <code>&amp; "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" --version</code> and <em>File → Preferences → General</em>. Skip the Extension Pack: you don't need it and it has a separate licence.</p></div>
   <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Preferences live under File in the VirtualBox Manager.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If the install warns about network interfaces resetting briefly, that's expected. It's adding the host-only adapter driver.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: keep VMs on the drive with space. A Kali disk grows to 20–80 GB.</p></div></details></div>
 </li>
 <li class="lab">
@@ -114,11 +114,11 @@
 <li class="lab">
   <label class="lab-title"><input type="checkbox" data-key="d3-l3"> <span>Import Kali with two adapters</span></label>
   <p class="target"><span class="pill">Target</span> the Kali VirtualBox image from Day 1's download</p>
-  <div class="lab-body"><ol><li>Verify the download hash: <code>Get-FileHash F:\VMs\downloads\kali-*.7z -Algorithm SHA256</code> and compare with kali.org.</li>
-<li>Extract it (7-Zip or Windows 11's built-in extractor) and add the <code>.vbox</code> file (<em>Machine → Add</em>).</li>
+  <div class="lab-body"><ol><li>Verify the download hash: <code>Get-FileHash D:\VMs\downloads\kali-*.7z -Algorithm SHA256</code> and compare with kali.org.</li>
+<li>Extract it (7-Zip: right-click → 7-Zip → Extract to…) and add the <code>.vbox</code> file (<em>Machine → Add</em>).</li>
 <li>Settings: RAM 4096 MB, 2 CPUs. Network: <strong>Adapter 1 = NAT</strong>, <strong>Adapter 2 = Host-only Adapter</strong> (the network from the previous task).</li>
 <li>Boot, log in (default <code>kali</code>/<code>kali</code>), and immediately run <code>passwd</code>.</li></ol></div>
-  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Check both adapters are ticked "Enable Network Adapter". Adapter 2 is off by default.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If the VM won't start with a VT-x/AMD-V error, revisit Day 1. With Hyper-V active VirtualBox should still start, just slowly.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: NAT on adapter 1 gives the default route for updates; host-only on adapter 2 is the lab network.</p></div></details></div>
+  <div class="hints"><details class="hint"><summary>Hint 1 · Where to look</summary><div><p>Check both adapters are ticked "Enable Network Adapter". Adapter 2 is off by default.</p></div></details><details class="hint"><summary>Hint 2 · Stronger nudge</summary><div><p>If the VM won't start with a VT-x/AMD-V error, revisit Day 1. If Hyper-V got switched on since, VirtualBox should still start, just slowly.</p></div></details><details class="hint"><summary>Hint 3 · Technique</summary><div><p>Technique: NAT on adapter 1 gives the default route for updates; host-only on adapter 2 is the lab network.</p></div></details></div>
 </li>
 <li class="lab">
   <label class="lab-title"><input type="checkbox" data-key="d3-l4"> <span>Verify networking from inside Kali, update, snapshot</span></label>
