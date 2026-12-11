@@ -28,8 +28,8 @@
         {
           "day": 3,
           "title": "Build the lab (Kali, host-only net)",
-          "status": "not_started",
-          "started": null,
+          "status": "in_progress",
+          "started": "2026-12-11",
           "completed": null
         },
         {
